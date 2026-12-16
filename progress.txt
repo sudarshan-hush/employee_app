@@ -1,0 +1,27 @@
+Tuesday, 15 December: progress
+
+Completed
+
+Set up the data model: 7 tables (roles, departments, document types, employees, employee documents, audit log, notifications)
+Seeded document types, roles, and departments
+Built the admin screens and created the recruiter account
+Built the login page, base layout, and home page
+Built employee search (name, email, phone, role)
+Built add employee: creates the login and the employee together, and rolls back on failure
+Added duplicate email and phone checks
+Added the audit log for employee creation
+Added date rules: date of birth not in the future, minimum age 18, joining date not before date of birth
+Built first login: forced password change, then the employee's own profile
+Blocked recruiter pages from employees
+Built delete employee in the app, with a confirmation page and an audit row
+
+Not yet
+
+Employee profile editing, with a recruiter notification showing the changes
+Document upload (10 MB limit, stored in the database) and onboarding submit
+Notifications bell and document review
+Admin delete still leaves the login user behind (known issue)
+
+Known issues
+
+The temporary password is shown on screen (fine for learning, must change before real use)

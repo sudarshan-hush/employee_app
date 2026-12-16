@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}My profile{% endblock %}
+
+{% block content %}
+<h1>Hello, {{ employee.first_name }}</h1>
+
+<table>
+    <tr>
+        <th>Email</th>
+        <td>{{ employee.email }}</td>
+    </tr>
+    <tr>
+        <th>Phone</th>
+        <td>{{ employee.phone }}</td>
+    </tr>
+    <tr>
+        <th>Role</th>
+        <td>{{ employee.role.name }}</td>
+    </tr>
+    <tr>
+        <th>Department</th>
+        <td>{{ employee.department.name }}</td>
+    </tr>
+    <tr>
+        <th>Status</th>
+        <td>{{ employee.get_status_display }}</td>
+    </tr>
+</table>
+
+<p>Editing and document upload come in the next block.</p>
+{% endblock %}

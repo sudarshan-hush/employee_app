@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Add employee{% endblock %}
+
+{% block content %}
+<h1>Add employee</h1>
+
+<form method="post">
+    {% csrf_token %}
+
+    {# non_field_errors = errors not tied to one field, e.g. a general problem. #}
+    {{ form.non_field_errors }}
+
+    {# form.as_p prints every field with its label, input, and error message. #}
+    {{ form.as_p }}
+
+    <button type="submit">Create employee</button>
+    <a href="{% url 'employee_list' %}">Cancel</a>
+</form>
+{% endblock %}

@@ -1,0 +1,15 @@
+# Virtual environment: rebuilt from requirements.txt, never committed
+.venv/
+
+# Python cache files
+__pycache__/
+*.pyc
+
+# Secrets: the real values stay on your machine
+.env
+
+# Local database files, if any
+*.sqlite3
+
+# Editor settings
+.vscode/

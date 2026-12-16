@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Delete {{ employee.full_name }}?</h1>
+<p>This removes the employee, their login, and their documents. The audit log stays.</p>
+
+<form method="post">
+  {% csrf_token %}
+  <button type="submit">Yes, delete</button>
+  <a href="{% url 'employee_list' %}">Cancel</a>
+</form>
+{% endblock %}

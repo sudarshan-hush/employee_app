@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}Employees{% endblock %}
+
+{% block content %}
+<h1>Employees</h1>
+<p><a href="{% url 'add_employee' %}">+ Add employee</a></p>
+</a>
+
+<form method="get" action="{% url 'employee_list' %}">
+
+    <input type="text" name="q" value="{{ query }}" placeholder="Search name, email, phone or role">
+    <button type="submit">Search</button>
+    {% if query %}
+    <a href="{% url 'employee_list' %}">Clear</a>
+    {% endif %}
+</form>
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Role</th>
+            <th>Department</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for emp in employees %}
+        <tr>
+            {# Dot notation: emp.role.name follows the ForeignKey. #}
+            <td>{{ emp.full_name }}</td>
+            <td>{{ emp.email }}</td>
+            <td>{{ emp.phone }}</td>
+            <td>{{ emp.role.name }}</td>
+            <td>{{ emp.department.name }}</td>
+            <td>{{ emp.get_status_display }}</td>
+            <td>
+                <a href="{% url 'delete_employee' emp.pk %}">Delete</a>
+            </td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="6">No employees found.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}
