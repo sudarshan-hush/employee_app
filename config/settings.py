@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 from dotenv import load_dotenv
+# from people import views    
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -12,8 +13,11 @@ SECRET_KEY = os.environ.get(
     "DJANGO_SECRET_KEY",
     "dev-only-insecure-key"
 )
-
+LOGOUT_REDIRECT_URL = "login"
 DEBUG = os.environ.get("DJANGO_DEBUG", "True") == "True"
+
+# Lets the built-in `debug` context flag turn on for the local theme picker.
+INTERNAL_IPS = ["127.0.0.1", "localhost", "::1"]
 
 ALLOWED_HOSTS = os.environ.get(
     "DJANGO_ALLOWED_HOSTS",
@@ -59,6 +63,8 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "people.context_processors.unread_notifications",
+                
             ],
         },
     },
