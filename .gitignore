@@ -13,3 +13,7 @@ __pycache__/
 
 # Editor settings
 .vscode/
+# Personal learning notes/site (generated, not part of the app)
+learn frontend/
+
+design-review/
