@@ -1,52 +1,125 @@
 {% extends "base.html" %}
 
-{% block title %}Employees{% endblock %}
+{% block title %}Employees · Employee Manager{% endblock %}
 
 {% block content %}
-<h1>Employees</h1>
-<p><a href="{% url 'add_employee' %}">+ Add employee</a></p>
-</a>
+<div class="page-head">
+    <div class="page-head-copy">
+        <p class="eyebrow">People / Directory</p>
+        <h1>Employees</h1>
+        <p class="lede">Search the team, check onboarding progress and review uploaded documents.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-primary" href="{% url 'add_employee' %}">
+            {% include "people/_icons.html" with name="plus" only %}
+            Add employee
+        </a>
+    </div>
+</div>
 
-<form method="get" action="{% url 'employee_list' %}">
+<div class="toolbar">
+    <form method="get" action="{% url 'employee_list' %}" class="search-bar" role="search">
+        <span class="search-icon" aria-hidden="true">{% include "people/_icons.html" with name="search" only %}</span>
+        <input type="text" name="q" value="{{ query }}" placeholder="Search name, email, phone or role" aria-label="Search employees">
+        {% if query %}
+        <a class="search-clear" href="{% url 'employee_list' %}" aria-label="Clear search">
+            {% include "people/_icons.html" with name="x" only %}
+        </a>
+        {% endif %}
+        <button class="btn btn-secondary" type="submit">Search</button>
+    </form>
+    <p class="result-count">
+        {% if query %}
+        <span class="mono">{{ employees|length }}</span> result{{ employees|length|pluralize }} for “{{ query }}”
+        {% else %}
+        <span class="mono">{{ employees|length }}</span> employee{{ employees|length|pluralize }} in the workspace
+        {% endif %}
+    </p>
+</div>
 
-    <input type="text" name="q" value="{{ query }}" placeholder="Search name, email, phone or role">
-    <button type="submit">Search</button>
-    {% if query %}
-    <a href="{% url 'employee_list' %}">Clear</a>
-    {% endif %}
-</form>
-
-<table>
-    <thead>
-        <tr>
-            <th>Name</th>
-            <th>Email</th>
-            <th>Phone</th>
-            <th>Role</th>
-            <th>Department</th>
-            <th>Status</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for emp in employees %}
-        <tr>
-            {# Dot notation: emp.role.name follows the ForeignKey. #}
-            <td>{{ emp.full_name }}</td>
-            <td>{{ emp.email }}</td>
-            <td>{{ emp.phone }}</td>
-            <td>{{ emp.role.name }}</td>
-            <td>{{ emp.department.name }}</td>
-            <td>{{ emp.get_status_display }}</td>
-            <td>
-                <a href="{% url 'delete_employee' emp.pk %}">Delete</a>
-            </td>
-        </tr>
-        {% empty %}
-        <tr>
-            <td colspan="6">No employees found.</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
+<div class="table-wrap">
+    <table class="data-table employee-table">
+        <thead>
+            <tr>
+                <th scope="col">Employee</th>
+                <th scope="col">Role</th>
+                <th scope="col">Department</th>
+                <th scope="col">Status</th>
+                <th scope="col">Documents</th>
+                <th scope="col" class="cell-actions">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for emp in employees %}
+            <tr>
+                <td data-label="Employee">
+                    <div class="person">
+                        <span class="avatar" aria-hidden="true">{{ emp.first_name|slice:":1" }}{{ emp.last_name|slice:":1" }}</span>
+                        <span class="person-copy">
+                            <a class="person-name" href="{% url 'employee_documents' emp.pk %}">{{ emp.full_name }}</a>
+                            <span class="person-meta">{{ emp.email }}</span>
+                            <span class="person-meta mono">{{ emp.phone }}</span>
+                        </span>
+                    </div>
+                </td>
+                <td data-label="Role">{{ emp.role.name }}</td>
+                <td data-label="Department">{{ emp.department.name }}</td>
+                <td data-label="Status">
+                    <span class="status status-{{ emp.status|lower }}">{{ emp.get_status_display }}</span>
+                </td>
+                <td data-label="Documents">
+                    <details class="doc-drawer">
+                        <summary class="doc-summary">
+                            <span class="doc-count">{{ emp.documents.count }} file{{ emp.documents.count|pluralize }}</span>
+                            <span class="doc-chevron" aria-hidden="true">{% include "people/_icons.html" with name="chevron-down" only %}</span>
+                        </summary>
+                        <div class="doc-list">
+                            {% for d in emp.documents.all %}
+                            <div class="doc-row">
+                                <div class="doc-row-main">
+                                    <a class="doc-name" href="{% url 'download_document' d.pk %}" target="_blank" rel="noopener">
+                                        {{ d.document_type.label }}{% if d.slot %} · {{ d.slot }}{% endif %}
+                                    </a>
+                                    <span class="doc-file">{{ d.file_name }}</span>
+                                    {% if d.status == "REJECTED" and d.rejection_reason %}
+                                    <span class="doc-reason">Rejected: {{ d.rejection_reason }}</span>
+                                    {% endif %}
+                                </div>
+                                <span class="status status-doc-{{ d.status|lower }}">{{ d.get_status_display }}</span>
+                                <a class="link-inline" href="{% url 'review_document' d.pk %}">Review</a>
+                            </div>
+                            {% empty %}
+                            <p class="doc-empty">No documents uploaded yet.</p>
+                            {% endfor %}
+                        </div>
+                    </details>
+                </td>
+                <td data-label="Actions" class="cell-actions">
+                    <div class="row-actions">
+                        <a class="btn btn-sm btn-secondary" href="{% url 'employee_documents' emp.pk %}">Documents</a>
+                        <a class="btn btn-sm btn-danger-ghost" href="{% url 'delete_employee' emp.pk %}">Delete</a>
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr class="empty-row">
+                <td colspan="6">
+                    <div class="empty-state">
+                        <span class="empty-icon">{% include "people/_icons.html" with name="users" only %}</span>
+                        {% if query %}
+                        <h2>No employees match “{{ query }}”</h2>
+                        <p>Try a different name, email, phone number or role.</p>
+                        <a class="btn btn-secondary" href="{% url 'employee_list' %}">Clear search</a>
+                        {% else %}
+                        <h2>No employees yet</h2>
+                        <p>Create the first employee record to start an onboarding.</p>
+                        <a class="btn btn-primary" href="{% url 'add_employee' %}">Add employee</a>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
 {% endblock %}

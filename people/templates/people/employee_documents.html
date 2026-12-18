@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Documents · {{ employee.full_name }} · Employee Manager{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div class="page-head-copy">
+        <p class="eyebrow">People / {{ employee.full_name }}</p>
+        <h1>Documents</h1>
+        <p class="lede">Every file uploaded by this employee, with its review status.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-ghost" href="{% url 'employee_list' %}">
+            {% include "people/_icons.html" with name="arrow-left" only %}
+            Back to employees
+        </a>
+    </div>
+</div>
+
+<section class="panel identity-panel">
+    <div class="person person-lg">
+        <span class="avatar avatar-lg" aria-hidden="true">{{ employee.first_name|slice:":1" }}{{ employee.last_name|slice:":1" }}</span>
+        <div class="person-copy">
+            <h2 class="identity-name">{{ employee.full_name }}</h2>
+            <p class="identity-meta">{{ employee.email }} <span class="dot-sep" aria-hidden="true">·</span> {{ employee.role.name }} <span class="dot-sep" aria-hidden="true">·</span> {{ employee.department.name }}</p>
+        </div>
+    </div>
+    <div class="identity-stats">
+        <div class="stat">
+            <span class="stat-label">Status</span>
+            <span class="status status-{{ employee.status|lower }}">{{ employee.get_status_display }}</span>
+        </div>
+        <div class="stat">
+            <span class="stat-label">Files</span>
+            <span class="stat-value mono">{{ docs|length }}</span>
+        </div>
+    </div>
+</section>
+
+{% if docs %}
+<div class="table-wrap">
+    <table class="data-table docs-table">
+        <thead>
+            <tr>
+                <th scope="col">Document</th>
+                <th scope="col">File</th>
+                <th scope="col">Status</th>
+                <th scope="col" class="cell-actions">Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for d in docs %}
+            <tr>
+                <td data-label="Document">
+                    <div class="doc-cell">
+                        <span class="file-glyph" aria-hidden="true">{% include "people/_icons.html" with name="file-text" only %}</span>
+                        <span>
+                            <span class="doc-title">{{ d.document_type.label }}{% if d.slot %} · {{ d.slot }}{% endif %}</span>
+                            <span class="doc-meta">Uploaded {{ d.uploaded_at|date:"d M Y, H:i" }}</span>
+                        </span>
+                    </div>
+                </td>
+                <td data-label="File">
+                    <a class="file-link" href="{% url 'download_document' d.pk %}" target="_blank" rel="noopener">
+                        {{ d.file_name }}
+                        {% include "people/_icons.html" with name="external-link" only %}
+                    </a>
+                    <span class="doc-meta">{{ d.size_bytes|filesizeformat }}</span>
+                </td>
+                <td data-label="Status">
+                    <span class="status status-doc-{{ d.status|lower }}">{{ d.get_status_display }}</span>
+                    {% if d.status == "REJECTED" and d.rejection_reason %}
+                    <span class="doc-reason">{{ d.rejection_reason }}</span>
+                    {% endif %}
+                </td>
+                <td data-label="Action" class="cell-actions">
+                    <a class="btn btn-sm btn-secondary" href="{% url 'review_document' d.pk %}">Review</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="panel">
+    <div class="empty-state">
+        <span class="empty-icon">{% include "people/_icons.html" with name="file-text" only %}</span>
+        <h2>No documents uploaded yet</h2>
+        <p>{{ employee.first_name }} hasn’t uploaded any onboarding files. They’ll appear here as soon as the first one arrives.</p>
+        <a class="btn btn-secondary" href="{% url 'employee_list' %}">Back to employees</a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

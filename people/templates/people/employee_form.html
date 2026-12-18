@@ -1,20 +1,88 @@
 {% extends "base.html" %}
 
-{% block title %}Add employee{% endblock %}
+{% block title %}Add employee · Employee Manager{% endblock %}
 
 {% block content %}
-<h1>Add employee</h1>
+<div class="page-head">
+    <div class="page-head-copy">
+        <p class="eyebrow">People / New record</p>
+        <h1>Add employee</h1>
+        <p class="lede">Create the employee record and their login together. They start in the <span class="status status-invited">Invited</span> state.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-ghost" href="{% url 'employee_list' %}">
+            {% include "people/_icons.html" with name="arrow-left" only %}
+            Back to employees
+        </a>
+    </div>
+</div>
 
-<form method="post">
-    {% csrf_token %}
+<div class="form-layout">
+    <form method="post" class="panel form-panel" novalidate>
+        {% csrf_token %}
 
-    {# non_field_errors = errors not tied to one field, e.g. a general problem. #}
-    {{ form.non_field_errors }}
+        {% if form.errors %}
+        <div class="alert alert-error" role="alert">
+            <span class="alert-icon">{% include "people/_icons.html" with name="alert-triangle" only %}</span>
+            <div>
+                <strong class="alert-title">Please fix the following</strong>
+                <ul class="alert-list">
+                    {% for field in form %}
+                    {% for error in field.errors %}
+                    <li>{{ field.label }}: {{ error }}</li>
+                    {% endfor %}
+                    {% endfor %}
+                    {% for error in form.non_field_errors %}
+                    <li>{{ error }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+        {% endif %}
 
-    {# form.as_p prints every field with its label, input, and error message. #}
-    {{ form.as_p }}
+        <div class="form-grid">
+            {% for field in form %}
+            <div class="field{% if field.errors %} field-invalid{% endif %}{% if field.name == 'address' %} field-wide{% endif %}">
+                <label class="field-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}
+                <div class="field-help">{{ field.help_text }}</div>
+                {% endif %}
+                {% for error in field.errors %}
+                <p class="field-error">{{ error }}</p>
+                {% endfor %}
+            </div>
+            {% endfor %}
+        </div>
 
-    <button type="submit">Create employee</button>
-    <a href="{% url 'employee_list' %}">Cancel</a>
-</form>
+        <div class="form-actions">
+            <button class="btn btn-primary" type="submit">Create employee</button>
+            <a class="btn btn-ghost" href="{% url 'employee_list' %}">Cancel</a>
+        </div>
+    </form>
+
+    <aside class="form-aside">
+        <div class="aside-card">
+            <p class="eyebrow">What happens next</p>
+            <ol class="step-list">
+                <li>
+                    <span class="step-number">1</span>
+                    <div><strong>A temporary password is generated</strong><p>It is shown once after saving. Share it with the employee securely.</p></div>
+                </li>
+                <li>
+                    <span class="step-number">2</span>
+                    <div><strong>They sign in and replace it</strong><p>The first login forces a password change before anything else.</p></div>
+                </li>
+                <li>
+                    <span class="step-number">3</span>
+                    <div><strong>They upload documents and submit</strong><p>You’ll get a notification when their onboarding is ready to review.</p></div>
+                </li>
+            </ol>
+        </div>
+        <div class="aside-note">
+            {% include "people/_icons.html" with name="shield" only %}
+            <p>Email and phone must be unique. Every change is recorded in the audit log.</p>
+        </div>
+    </aside>
+</div>
 {% endblock %}

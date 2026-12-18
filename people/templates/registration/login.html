@@ -1,22 +1,113 @@
 {% extends "base.html" %}
 
-{% block title %}Log in{% endblock %}
+{% block title %}Sign in · Employee Manager{% endblock %}
+{% block body_class %}page-auth{% endblock %}
+{% block main_class %}auth-main{% endblock %}
 
 {% block content %}
-  <h1>Recruiter login</h1>
+<div class="auth-shell">
+    <section class="auth-brand" aria-label="About Employee Manager">
+        <div class="auth-brand-top">
+            <a class="brand brand-inverse" href="{% url 'home' %}" aria-label="Employee Manager home">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" focusable="false">
+                        <path d="M5 7.5h9.5M5 12h14M5 16.5h6.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+                    </svg>
+                </span>
+                <span class="brand-text">
+                    <span class="brand-name">Employee</span>
+                    <span class="brand-sub">Manager</span>
+                </span>
+            </a>
+            <span class="auth-badge">Internal tool</span>
+        </div>
 
-  {% if form.errors %}
-    <p class="error">Wrong email or password. Please try again.</p>
-  {% endif %}
+        <div class="auth-brand-copy">
+            <p class="eyebrow eyebrow-inverse">Onboarding workspace</p>
+            <h1>Every new hire, one calm place.</h1>
+            <p class="auth-lede">Collect documents, review submissions and keep joiners moving — without chasing email threads.</p>
+        </div>
 
-  <form method="post">
-    {% csrf_token %}
-    
-    {{ form.as_p }}
+        <div class="auth-preview" aria-hidden="true">
+            <div class="auth-preview-head">
+                <span class="mono-label">Onboarding queue</span>
+                <span class="auth-preview-count">Live</span>
+            </div>
+            <div class="auth-preview-row">
+                <span class="preview-dot preview-dot-success"></span>
+                <span class="preview-name">Aarav Sharma</span>
+                <span class="preview-pill preview-pill-success">Verified</span>
+            </div>
+            <div class="auth-preview-row">
+                <span class="preview-dot preview-dot-warning"></span>
+                <span class="preview-name">Meera Iyer</span>
+                <span class="preview-pill preview-pill-warning">In review</span>
+            </div>
+            <div class="auth-preview-row">
+                <span class="preview-dot preview-dot-muted"></span>
+                <span class="preview-name">Rohan Verma</span>
+                <span class="preview-pill preview-pill-muted">Invited</span>
+            </div>
+        </div>
 
-    
-    <input type="hidden" name="next" value="{{ next }}">
+        <p class="auth-brand-foot">
+            <span class="auth-lock">{% include "people/_icons.html" with name="lock" only %}</span>
+            Private workspace · authorised accounts only
+        </p>
+    </section>
 
-    <button type="submit">Log in</button>
-  </form>
+    <section class="auth-form-side">
+        <div class="auth-form-wrap">
+            <div class="auth-form-topline">
+                <p class="eyebrow">Sign in</p>
+                {% if debug %}
+                <div class="theme-picker" role="group" aria-label="Colour theme">
+                    <span class="theme-picker-label">Theme</span>
+                    <button class="theme-swatch" type="button" data-theme-choice="a" title="Mono" aria-label="Mono theme" aria-pressed="false"><span class="swatch swatch-a" aria-hidden="true"></span></button>
+                    <button class="theme-swatch" type="button" data-theme-choice="b" title="Warm" aria-label="Warm theme" aria-pressed="false"><span class="swatch swatch-b" aria-hidden="true"></span></button>
+                    <button class="theme-swatch" type="button" data-theme-choice="c" title="Ink" aria-label="Ink theme" aria-pressed="false"><span class="swatch swatch-c" aria-hidden="true"></span></button>
+                </div>
+                {% endif %}
+            </div>
+            <h2 class="auth-title">Welcome back</h2>
+            <p class="lede">Use your work email and password to open the workspace. Recruiters and employees share this sign-in.</p>
+
+            {% if form.errors %}
+            <div class="alert alert-error" role="alert">
+                <span class="alert-icon">{% include "people/_icons.html" with name="alert-triangle" only %}</span>
+                <div>
+                    <strong class="alert-title">We couldn’t sign you in</strong>
+                    <p class="alert-body">The email or password is incorrect. Check both and try again.</p>
+                </div>
+            </div>
+            {% endif %}
+
+            <form method="post" class="auth-form" novalidate>
+                {% csrf_token %}
+                {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+
+                {% for field in form %}
+                <div class="field{% if field.errors %} field-invalid{% endif %}">
+                    <label class="field-label" for="{{ field.id_for_label }}">
+                        {% if field.name == "username" %}Work email{% elif field.name == "password" %}Password{% else %}{{ field.label }}{% endif %}
+                    </label>
+                    {{ field }}
+                    {% for error in field.errors %}
+                    <p class="field-error">{{ error }}</p>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+
+                <input type="hidden" name="next" value="{{ next }}">
+
+                <button class="btn btn-primary btn-lg btn-block" type="submit">Log in</button>
+            </form>
+
+            <p class="auth-help">
+                {% include "people/_icons.html" with name="info" only %}
+                <span>First sign-in with a temporary password? You’ll be asked to set a new one before continuing.</span>
+            </p>
+        </div>
+    </section>
+</div>
 {% endblock %}

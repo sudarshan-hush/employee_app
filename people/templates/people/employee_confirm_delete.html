@@ -1,12 +1,62 @@
 {% extends "base.html" %}
 
-{% block content %}
-<h1>Delete {{ employee.full_name }}?</h1>
-<p>This removes the employee, their login, and their documents. The audit log stays.</p>
+{% block title %}Delete {{ employee.full_name }} · Employee Manager{% endblock %}
 
-<form method="post">
-  {% csrf_token %}
-  <button type="submit">Yes, delete</button>
-  <a href="{% url 'employee_list' %}">Cancel</a>
-</form>
+{% block content %}
+<div class="page-head">
+    <div class="page-head-copy">
+        <p class="eyebrow eyebrow-danger">Destructive action</p>
+        <h1>Delete employee</h1>
+        <p class="lede">Review what will be removed before confirming. This action cannot be undone.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-ghost" href="{% url 'employee_list' %}">
+            {% include "people/_icons.html" with name="arrow-left" only %}
+            Back to employees
+        </a>
+    </div>
+</div>
+
+<div class="confirm-layout">
+    <section class="panel danger-zone">
+        <div class="danger-head">
+            <span class="danger-icon" aria-hidden="true">{% include "people/_icons.html" with name="trash" only %}</span>
+            <div>
+                <h2>Delete {{ employee.full_name }}?</h2>
+                <p class="panel-sub">This removes the employee, their login, and their documents. The audit log stays.</p>
+            </div>
+        </div>
+
+        <div class="danger-target">
+            <span class="avatar" aria-hidden="true">{{ employee.first_name|slice:":1" }}{{ employee.last_name|slice:":1" }}</span>
+            <div class="person-copy">
+                <span class="person-name">{{ employee.full_name }}</span>
+                <span class="person-meta">{{ employee.email }} <span class="dot-sep" aria-hidden="true">·</span> {{ employee.role.name }} <span class="dot-sep" aria-hidden="true">·</span> {{ employee.department.name }}</span>
+            </div>
+            <span class="status status-{{ employee.status|lower }}">{{ employee.get_status_display }}</span>
+        </div>
+
+        <div class="danger-consequences">
+            <p class="eyebrow">What will be removed</p>
+            <ul class="consequence-list">
+                <li><span class="consequence-mark">{% include "people/_icons.html" with name="x" only %}</span><span>The employee record and all profile details</span></li>
+                <li><span class="consequence-mark">{% include "people/_icons.html" with name="x" only %}</span><span>Their login — {{ employee.email }} can no longer sign in</span></li>
+                <li><span class="consequence-mark">{% include "people/_icons.html" with name="x" only %}</span><span>All uploaded documents and their review history</span></li>
+            </ul>
+            <p class="danger-keep">
+                {% include "people/_icons.html" with name="shield" only %}
+                <span>The audit log entries for this employee are kept for compliance.</span>
+            </p>
+        </div>
+
+        <form method="post" class="danger-actions">
+            {% csrf_token %}
+            <button class="btn btn-danger" type="submit">
+                {% include "people/_icons.html" with name="trash" only %}
+                Yes, delete {{ employee.full_name }}
+            </button>
+            <a class="btn btn-secondary" href="{% url 'employee_list' %}">Cancel</a>
+        </form>
+    </section>
+</div>
 {% endblock %}

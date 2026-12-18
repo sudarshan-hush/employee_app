@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+
+{% block title %}My documents · Employee Manager{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div class="page-head-copy">
+        <p class="eyebrow">Employee onboarding</p>
+        <h1>My documents</h1>
+        <p class="lede">Upload each required document, check its review status, then submit your onboarding.</p>
+    </div>
+    <div class="page-actions">
+        <span class="status status-{{ employee.status|lower }}">{{ employee.get_status_display }}</span>
+    </div>
+</div>
+
+<div class="docs-layout">
+    <div class="stack">
+        <section class="panel checklist-panel" data-checklist>
+            <div class="panel-head checklist-head">
+                <div>
+                    <p class="eyebrow">Checklist</p>
+                    <h2>Required documents</h2>
+                </div>
+                <div class="progress-block">
+                    <p class="progress-text">
+                        <span class="js-progress-label">Checking documents…</span>
+                    </p>
+                    <div class="progress-track" role="progressbar" aria-label="Required documents uploaded" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                        <div class="progress-fill js-progress-fill"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="alert alert-success js-checklist-complete" hidden>
+                <span class="alert-icon">{% include "people/_icons.html" with name="check-circle" only %}</span>
+                <div>
+                    <strong class="alert-title">Checklist complete</strong>
+                    <p class="alert-body">Every required document has been uploaded. You can submit for review from the panel beside this checklist.</p>
+                </div>
+            </div>
+            <div class="alert alert-info js-checklist-incomplete" hidden>
+                <span class="alert-icon">{% include "people/_icons.html" with name="info" only %}</span>
+                <div>
+                    <strong class="alert-title">Still missing required documents</strong>
+                    <p class="alert-body">Upload the missing items below. Optional document types can be added at any time.</p>
+                </div>
+            </div>
+
+            <div class="check-list">
+                {% for row in rows %}
+                <div class="check-item {% if row.missing %}is-missing{% else %}is-present{% endif %}" data-required="{% if row.type.is_required %}1{% else %}0{% endif %}" data-uploaded="{% if row.missing %}0{% else %}1{% endif %}">
+                    <span class="check-mark" aria-hidden="true">
+                        {% if row.missing %}{% include "people/_icons.html" with name="circle" only %}{% else %}{% include "people/_icons.html" with name="check" only %}{% endif %}
+                    </span>
+                    <div class="check-body">
+                        <div class="check-title-row">
+                            <span class="check-title">{{ row.type.label }}</span>
+                            {% if not row.type.is_required %}<span class="tag">Optional</span>{% endif %}
+                            {% if row.missing %}
+                            <span class="status status-missing">Not uploaded</span>
+                            {% endif %}
+                        </div>
+
+                        {% if row.missing %}
+                        <p class="check-hint">
+                            {% if row.type.allow_multiple %}Upload one file per item — add a slot such as “Semester 1” or an employer name.
+                            {% else %}Upload this document to complete the checklist.{% endif %}
+                        </p>
+                        {% else %}
+                        <div class="file-list">
+                            {% for f in row.files %}
+                            <div class="file-item">
+                                <span class="file-glyph" aria-hidden="true">{% include "people/_icons.html" with name="file-text" only %}</span>
+                                <div class="file-item-main">
+                                    <a class="file-name" href="{% url 'download_document' f.pk %}" target="_blank" rel="noopener">{{ f.file_name }}</a>
+                                    <span class="file-meta">
+                                        {% if f.slot %}{{ f.slot }} <span class="dot-sep" aria-hidden="true">·</span> {% endif %}
+                                        {{ f.size_bytes|filesizeformat }} <span class="dot-sep" aria-hidden="true">·</span> {{ f.uploaded_at|date:"d M Y" }}
+                                    </span>
+                                    {% if f.status == "REJECTED" and f.rejection_reason %}
+                                    <span class="doc-reason">Rejected: {{ f.rejection_reason }} Upload a replacement to resubmit it for review.</span>
+                                    {% endif %}
+                                </div>
+                                <span class="status status-doc-{{ f.status|lower }}">{{ f.get_status_display }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% empty %}
+                <div class="empty-state">
+                    <span class="empty-icon">{% include "people/_icons.html" with name="inbox" only %}</span>
+                    <h2>No document types configured</h2>
+                    <p>An administrator needs to add active document types before you can upload anything.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+
+    <aside class="stack">
+        <section class="panel">
+            <p class="eyebrow">Upload</p>
+            <h2 class="panel-title">Add a document</h2>
+            <p class="panel-sub">Pick the document type, add a slot if you are uploading several files for it, then choose the file.</p>
+
+            {% if form.errors %}
+            <div class="alert alert-error" role="alert">
+                <span class="alert-icon">{% include "people/_icons.html" with name="alert-triangle" only %}</span>
+                <div>
+                    <strong class="alert-title">Upload failed</strong>
+                    <ul class="alert-list">
+                        {% for field in form %}
+                        {% for error in field.errors %}<li>{{ field.label }}: {{ error }}</li>{% endfor %}
+                        {% endfor %}
+                        {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+
+            <form method="post" enctype="multipart/form-data" class="upload-form" novalidate>
+                {% csrf_token %}
+                {% for field in form %}
+                <div class="field{% if field.errors %} field-invalid{% endif %}">
+                    <label class="field-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}
+                    <div class="field-help">{{ field.help_text }}</div>
+                    {% endif %}
+                    {% for error in field.errors %}
+                    <p class="field-error">{{ error }}</p>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+                <button class="btn btn-primary btn-block" type="submit">
+                    {% include "people/_icons.html" with name="upload" only %}
+                    Upload document
+                </button>
+            </form>
+            <p class="upload-note">
+                {% include "people/_icons.html" with name="info" only %}
+                <span>PDF, JPG or PNG, up to 10 MB. Uploading to an existing slot replaces that file and resets it to Pending review.</span>
+            </p>
+        </section>
+
+        <section class="panel submit-panel">
+            {% if employee.status == "INVITED" or employee.status == "ONBOARDING" %}
+            <p class="eyebrow">Finish</p>
+            <h2 class="panel-title">Submit onboarding</h2>
+            <p class="panel-sub">When every required document is uploaded, submit your onboarding. Your recruiter is notified and will review the files.</p>
+            <form method="post" action="{% url 'submit_onboarding' %}">
+                {% csrf_token %}
+                <button class="btn btn-primary btn-block" type="submit">
+                    {% include "people/_icons.html" with name="check" only %}
+                    Submit for review
+                </button>
+            </form>
+            <p class="decision-note">
+                {% include "people/_icons.html" with name="info" only %}
+                Submission only succeeds once every required document type has at least one uploaded file.
+            </p>
+            {% elif employee.status == "SUBMITTED" %}
+            <div class="submit-state">
+                <span class="submit-state-icon">{% include "people/_icons.html" with name="clock" only %}</span>
+                <div>
+                    <p class="eyebrow">Finish</p>
+                    <h2 class="panel-title">Submitted for review</h2>
+                    <p class="panel-sub">Your recruiter has been notified. You can still add or replace documents while you wait.</p>
+                </div>
+            </div>
+            {% elif employee.status == "ACTIVE" %}
+            <div class="submit-state">
+                <span class="submit-state-icon submit-state-success">{% include "people/_icons.html" with name="check-circle" only %}</span>
+                <div>
+                    <p class="eyebrow">Finish</p>
+                    <h2 class="panel-title">Onboarding complete</h2>
+                    <p class="panel-sub">Your documents were approved. Keep your profile details up to date.</p>
+                </div>
+            </div>
+            {% else %}
+            <div class="submit-state">
+                <span class="submit-state-icon">{% include "people/_icons.html" with name="info" only %}</span>
+                <div>
+                    <p class="eyebrow">Finish</p>
+                    <h2 class="panel-title">Account inactive</h2>
+                    <p class="panel-sub">Contact your recruiter if you need to update onboarding documents.</p>
+                </div>
+            </div>
+            {% endif %}
+        </section>
+    </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (function () {
+        var checklist = document.querySelector("[data-checklist]");
+        if (!checklist) { return; }
+        var items = Array.prototype.slice.call(checklist.querySelectorAll(".check-item"));
+        var required = items.filter(function (item) { return item.getAttribute("data-required") === "1"; });
+        var uploaded = required.filter(function (item) { return item.getAttribute("data-uploaded") === "1"; });
+        var total = required.length;
+        var done = uploaded.length;
+        var pct = total ? Math.round((done / total) * 100) : 0;
+
+        var label = checklist.querySelector(".js-progress-label");
+        var fill = checklist.querySelector(".js-progress-fill");
+        var track = checklist.querySelector(".progress-track");
+        var complete = checklist.querySelector(".js-checklist-complete");
+        var incomplete = checklist.querySelector(".js-checklist-incomplete");
+
+        if (label) {
+            label.textContent = done + " of " + total + " required documents uploaded";
+        }
+        if (fill) { fill.style.width = pct + "%"; }
+        if (track) {
+            track.setAttribute("aria-valuenow", String(pct));
+            track.setAttribute("aria-valuetext", done + " of " + total + " required documents uploaded");
+        }
+        if (complete && incomplete) {
+            if (total > 0 && done === total) {
+                complete.hidden = false;
+            } else {
+                incomplete.hidden = false;
+            }
+        }
+    })();
+</script>
+{% endblock %}

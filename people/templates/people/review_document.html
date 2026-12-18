@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Review document · {{ doc.employee.full_name }} · Employee Manager{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div class="page-head-copy">
+        <p class="eyebrow">People / {{ doc.employee.full_name }} / Review</p>
+        <h1>Review {{ doc.document_type.label }}{% if doc.slot %} · {{ doc.slot }}{% endif %}</h1>
+        <p class="lede">Check the uploaded file, then verify it or send it back with a clear reason.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-ghost" href="{% url 'employee_documents' doc.employee.pk %}">
+            {% include "people/_icons.html" with name="arrow-left" only %}
+            All documents
+        </a>
+    </div>
+</div>
+
+<div class="review-layout">
+    <section class="panel preview-panel">
+        <div class="panel-head">
+            <div class="file-heading">
+                <span class="file-glyph" aria-hidden="true">{% include "people/_icons.html" with name="file-text" only %}</span>
+                <div>
+                    <h2>{{ doc.file_name }}</h2>
+                    <p class="panel-sub">{{ doc.mime_type }} <span class="dot-sep" aria-hidden="true">·</span> {{ doc.size_bytes|filesizeformat }} <span class="dot-sep" aria-hidden="true">·</span> Uploaded {{ doc.uploaded_at|date:"d M Y, H:i" }}</p>
+                </div>
+            </div>
+            <span class="status status-doc-{{ doc.status|lower }}">{{ doc.get_status_display }}</span>
+        </div>
+
+        <div class="preview-frame">
+            {% if doc.mime_type == "application/pdf" %}
+            <iframe class="preview-object preview-pdf" src="{% url 'download_document' doc.pk %}" title="{{ doc.file_name }}"></iframe>
+            {% else %}
+            <img class="preview-object preview-image" src="{% url 'download_document' doc.pk %}" alt="Uploaded {{ doc.document_type.label }} for {{ doc.employee.full_name }}" loading="lazy">
+            {% endif %}
+        </div>
+
+        <div class="preview-foot">
+            <a class="btn btn-secondary" href="{% url 'download_document' doc.pk %}" target="_blank" rel="noopener">
+                {% include "people/_icons.html" with name="external-link" only %}
+                Open file in new tab
+            </a>
+            <span class="muted">Uploaded by {{ doc.employee.full_name }}</span>
+        </div>
+    </section>
+
+    <aside class="review-side">
+        <section class="panel">
+            <div class="panel-head">
+                <div>
+                    <p class="eyebrow">Employee</p>
+                    <h2>{{ doc.employee.full_name }}</h2>
+                </div>
+                <span class="status status-{{ doc.employee.status|lower }}">{{ doc.employee.get_status_display }}</span>
+            </div>
+            <dl class="detail-list">
+                <div><dt>Email</dt><dd>{{ doc.employee.email }}</dd></div>
+                <div><dt>Role</dt><dd>{{ doc.employee.role.name }}</dd></div>
+                <div><dt>Department</dt><dd>{{ doc.employee.department.name }}</dd></div>
+                <div><dt>Document</dt><dd>{{ doc.document_type.label }}{% if doc.slot %} · {{ doc.slot }}{% endif %}</dd></div>
+            </dl>
+        </section>
+
+        {% if doc.status == "REJECTED" and doc.rejection_reason %}
+        <div class="alert alert-error">
+            <span class="alert-icon">{% include "people/_icons.html" with name="alert-triangle" only %}</span>
+            <div>
+                <strong class="alert-title">Returned to the employee</strong>
+                <p class="alert-body">{{ doc.rejection_reason }}</p>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if doc.reviewed_at %}
+        <div class="review-meta">
+            {% include "people/_icons.html" with name="clock" only %}
+            <span>Reviewed{% if doc.reviewed_by %} by {{ doc.reviewed_by.get_username }}{% endif %} on {{ doc.reviewed_at|date:"d M Y, H:i" }}</span>
+        </div>
+        {% endif %}
+
+        <section class="panel decision-panel">
+            <p class="eyebrow">Decision</p>
+            <h2>Verify this document</h2>
+            <p class="panel-sub">Marking it verified tells {{ doc.employee.first_name }} their file was accepted.</p>
+            <form method="post" class="decision-form">
+                {% csrf_token %}
+                <button class="btn btn-primary btn-block" type="submit" name="action" value="verify">
+                    {% include "people/_icons.html" with name="check" only %}
+                    Verify document
+                </button>
+            </form>
+
+            <div class="divider" role="presentation"><span>or reject</span></div>
+
+            <form method="post" class="decision-form reject-form">
+                {% csrf_token %}
+                <div class="field">
+                    <label class="field-label" for="reject-reason">Reason for rejection</label>
+                    <textarea id="reject-reason" name="reason" rows="3" maxlength="500" placeholder="e.g. Photo is blurred — upload a clear passport-size photo."></textarea>
+                    <p class="field-help">Required. The employee sees this reason in their notifications.</p>
+                </div>
+                <button class="btn btn-danger btn-block" type="submit" name="action" value="reject">
+                    {% include "people/_icons.html" with name="x" only %}
+                    Reject document
+                </button>
+            </form>
+
+            <p class="decision-note">
+                {% include "people/_icons.html" with name="bell" only %}
+                Your decision sends a notification to the employee.
+            </p>
+        </section>
+    </aside>
+</div>
+{% endblock %}

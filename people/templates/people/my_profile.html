@@ -1,32 +1,135 @@
 {% extends "base.html" %}
 
-{% block title %}My profile{% endblock %}
+{% block title %}My profile · Employee Manager{% endblock %}
 
 {% block content %}
-<h1>Hello, {{ employee.first_name }}</h1>
+<div class="page-head">
+    <div class="page-head-copy">
+        <p class="eyebrow">Employee profile</p>
+        <h1>Hello, {{ employee.first_name }}</h1>
+        <p class="lede">Your role, contact details and onboarding status at a glance.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-secondary" href="{% url 'my_documents' %}">
+            {% include "people/_icons.html" with name="file-text" only %}
+            My documents
+        </a>
+        <a class="btn btn-primary" href="{% url 'edit_profile' %}">
+            {% include "people/_icons.html" with name="user" only %}
+            Edit profile
+        </a>
+    </div>
+</div>
 
-<table>
-    <tr>
-        <th>Email</th>
-        <td>{{ employee.email }}</td>
-    </tr>
-    <tr>
-        <th>Phone</th>
-        <td>{{ employee.phone }}</td>
-    </tr>
-    <tr>
-        <th>Role</th>
-        <td>{{ employee.role.name }}</td>
-    </tr>
-    <tr>
-        <th>Department</th>
-        <td>{{ employee.department.name }}</td>
-    </tr>
-    <tr>
-        <th>Status</th>
-        <td>{{ employee.get_status_display }}</td>
-    </tr>
-</table>
+<div class="profile-grid">
+    <div class="stack">
+        <section class="panel profile-identity">
+            <div class="person person-xl">
+                <span class="avatar avatar-xl" aria-hidden="true">{{ employee.first_name|slice:":1" }}{{ employee.last_name|slice:":1" }}</span>
+                <div class="person-copy">
+                    <h2>{{ employee.full_name }}</h2>
+                    <p class="identity-meta">{{ employee.role.name }} <span class="dot-sep" aria-hidden="true">·</span> {{ employee.department.name }}</p>
+                    <span class="status status-{{ employee.status|lower }}">{{ employee.get_status_display }}</span>
+                </div>
+            </div>
+        </section>
 
-<p>Editing and document upload come in the next block.</p>
+        <section class="panel">
+            <div class="panel-head">
+                <div>
+                    <p class="eyebrow">Personal details</p>
+                    <h2>Contact &amp; employment</h2>
+                </div>
+                <a class="link-inline" href="{% url 'edit_profile' %}">Edit</a>
+            </div>
+            <dl class="detail-grid">
+                <div>
+                    <dt>Email</dt>
+                    <dd><a href="mailto:{{ employee.email }}">{{ employee.email }}</a></dd>
+                </div>
+                <div>
+                    <dt>Phone</dt>
+                    <dd class="mono">{{ employee.phone }}</dd>
+                </div>
+                <div>
+                    <dt>Role</dt>
+                    <dd>{{ employee.role.name }}</dd>
+                </div>
+                <div>
+                    <dt>Department</dt>
+                    <dd>{{ employee.department.name }}</dd>
+                </div>
+                <div>
+                    <dt>Employment type</dt>
+                    <dd>{{ employee.get_employment_type_display }}</dd>
+                </div>
+                <div>
+                    <dt>Joining date</dt>
+                    <dd>{{ employee.joining_date|date:"d M Y"|default:"Not provided" }}</dd>
+                </div>
+                <div>
+                    <dt>Date of birth</dt>
+                    <dd>{{ employee.date_of_birth|date:"d M Y"|default:"Not provided" }}</dd>
+                </div>
+                <div class="detail-wide">
+                    <dt>Address</dt>
+                    <dd>{{ employee.address|linebreaksbr|default:"Not provided" }}</dd>
+                </div>
+            </dl>
+        </section>
+    </div>
+
+    <aside class="stack">
+        <section class="panel">
+            <p class="eyebrow">Onboarding</p>
+            <h2 class="panel-title">
+                {% if employee.status == "INVITED" %}Ready when you are
+                {% elif employee.status == "ONBOARDING" %}Collecting your documents
+                {% elif employee.status == "SUBMITTED" %}With your recruiter
+                {% elif employee.status == "ACTIVE" %}Onboarding complete
+                {% else %}Account inactive{% endif %}
+            </h2>
+            <p class="panel-sub">
+                {% if employee.status == "INVITED" %}Upload your first document to start onboarding.
+                {% elif employee.status == "ONBOARDING" %}Upload every required document, then submit for review.
+                {% elif employee.status == "SUBMITTED" %}Your documents were submitted. Your recruiter has been notified and will review them.
+                {% elif employee.status == "ACTIVE" %}You’re all set. Keep your profile details current.
+                {% else %}Contact your recruiter if you need access again.{% endif %}
+            </p>
+            <a class="btn btn-secondary btn-block" href="{% url 'my_documents' %}">
+                {% include "people/_icons.html" with name="file-text" only %}
+                Open my documents
+            </a>
+        </section>
+
+        <section class="panel">
+            <p class="eyebrow">Account</p>
+            <div class="account-rows">
+                <div class="account-row">
+                    <span class="account-icon" aria-hidden="true">{% include "people/_icons.html" with name="mail" only %}</span>
+                    <div>
+                        <span class="account-label">Sign-in email</span>
+                        <span class="account-value">{{ user.get_username }}</span>
+                    </div>
+                </div>
+                <a class="account-row account-link" href="{% url 'notifications' %}">
+                    <span class="account-icon" aria-hidden="true">{% include "people/_icons.html" with name="bell" only %}</span>
+                    <div>
+                        <span class="account-label">Notifications</span>
+                        <span class="account-value">{% if unread_count %}{{ unread_count }} unread{% else %}All caught up{% endif %}</span>
+                    </div>
+                    {% include "people/_icons.html" with name="chevron-right" only %}
+                </a>
+                <a class="account-row account-link" href="{% url 'change_password' %}">
+                    <span class="account-icon" aria-hidden="true">{% include "people/_icons.html" with name="lock" only %}</span>
+                    <div>
+                        <span class="account-label">Password</span>
+                        <span class="account-value">Change password</span>
+                    </div>
+                    {% include "people/_icons.html" with name="chevron-right" only %}
+                </a>
+            </div>
+        </section>
+    </aside>
+</div>
 {% endblock %}

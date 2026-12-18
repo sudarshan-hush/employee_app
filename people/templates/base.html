@@ -1,42 +1,181 @@
-{# A template comment: this line is never sent to the browser. #}
 {% load static %}
-
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="en" data-theme="a">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
+    <meta name="color-scheme" content="light dark">
     <title>{% block title %}Employee Manager{% endblock %}</title>
-
+    <script>
+        (function () {
+            var key = "em-theme";
+            var allowed = ["a", "b", "c"];
+            var fromUrl = null;
+            try {
+                fromUrl = new URLSearchParams(window.location.search).get("theme");
+            } catch (e) { /* no URL API */ }
+            var saved = null;
+            try { saved = window.localStorage.getItem(key); } catch (e) { /* storage blocked */ }
+            var theme = (fromUrl || saved || "a").toLowerCase();
+            if (allowed.indexOf(theme) === -1) { theme = "a"; }
+            document.documentElement.setAttribute("data-theme", theme);
+            if (fromUrl) {
+                try { window.localStorage.setItem(key, theme); } catch (e) { /* storage blocked */ }
+            }
+        })();
+    </script>
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block head_extra %}{% endblock %}
 </head>
+<body class="{% block body_class %}{% endblock %}">
+    <a class="skip-link" href="#main-content">Skip to content</a>
 
-<body>
-    <nav>
-        <a href="{% url 'home' %}">Home</a>
-        {% if user.is_authenticated %}
-        <a href="{% url 'employee_list' %}">Employees</a>
-        {% endif %}
-        {% if user.is_authenticated %}
-        <span>Logged in as {{ user.get_username }}</span>
+    {% if user.is_authenticated %}
+    <header class="app-header">
+        <div class="header-inner">
+            <a class="brand" href="{% url 'home' %}" aria-label="Employee Manager home">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" focusable="false">
+                        <path d="M5 7.5h9.5M5 12h14M5 16.5h6.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+                    </svg>
+                </span>
+                <span class="brand-text">
+                    <span class="brand-name">Employee</span>
+                    <span class="brand-sub">Manager</span>
+                </span>
+            </a>
 
-        <form method="post" action="{% url 'logout' %}" style="display:inline">
-            {% csrf_token %}
-            <button type="submit">Log out</button>
-        </form>
-        {% endif %}
-    </nav>
+            {% with url_name=request.resolver_match.url_name %}
+            <nav class="main-nav" aria-label="Primary">
+                <a class="nav-link{% if url_name == 'home' %} is-active{% endif %}" href="{% url 'home' %}">
+                    {% if user.is_staff %}Overview{% else %}My profile{% endif %}
+                </a>
+                {% if user.is_staff %}
+                <a class="nav-link{% if url_name == 'employee_list' or url_name == 'add_employee' or url_name == 'employee_documents' or url_name == 'review_document' or url_name == 'delete_employee' %} is-active{% endif %}" href="{% url 'employee_list' %}">Employees</a>
+                {% else %}
+                <a class="nav-link{% if url_name == 'my_documents' or url_name == 'review_document' %} is-active{% endif %}" href="{% url 'my_documents' %}">My documents</a>
+                {% endif %}
+                <a class="nav-link{% if url_name == 'notifications' %} is-active{% endif %}" href="{% url 'notifications' %}">
+                    Notifications
+                    {% if unread_count %}<span class="nav-count">{{ unread_count }}</span>{% endif %}
+                </a>
+            </nav>
+            {% endwith %}
 
-    <main>
+            <div class="header-actions">
+                {% if debug %}
+                <div class="theme-picker" role="group" aria-label="Colour theme">
+                    <span class="theme-picker-label">Theme</span>
+                    <button class="theme-swatch" type="button" data-theme-choice="a" title="Mono" aria-label="Mono theme" aria-pressed="false"><span class="swatch swatch-a" aria-hidden="true"></span></button>
+                    <button class="theme-swatch" type="button" data-theme-choice="b" title="Warm" aria-label="Warm theme" aria-pressed="false"><span class="swatch swatch-b" aria-hidden="true"></span></button>
+                    <button class="theme-swatch" type="button" data-theme-choice="c" title="Ink" aria-label="Ink theme" aria-pressed="false"><span class="swatch swatch-c" aria-hidden="true"></span></button>
+                </div>
+                {% endif %}
+
+                <a class="icon-button bell" href="{% url 'notifications' %}" aria-label="Notifications{% if unread_count %}, {{ unread_count }} unread{% endif %}">
+                    {% include "people/_icons.html" with name="bell" only %}
+                    {% if unread_count %}<span class="badge">{{ unread_count }}</span>{% endif %}
+                </a>
+
+                <div class="user-chip" title="{{ user.get_username }}">
+                    <span class="avatar avatar-sm" aria-hidden="true">{{ user.get_username|slice:":1"|upper }}</span>
+                    <span class="user-meta">
+                        <span class="user-name">{{ user.get_username }}</span>
+                        <span class="user-role">{% if user.is_staff %}Recruiter{% else %}Employee{% endif %}</span>
+                    </span>
+                </div>
+
+                <form method="post" action="{% url 'logout' %}" class="logout-form">
+                    {% csrf_token %}
+                    <button class="btn btn-ghost btn-sm logout-button" type="submit">
+                        {% include "people/_icons.html" with name="log-out" only %}
+                        <span class="logout-label">Log out</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </header>
+    {% endif %}
+
+    <main id="main-content" class="{% block main_class %}app-main{% endblock %}">
         {% if messages %}
-        {% for message in messages %}
-        <p class="message">{{ message }}</p>
-        {% endfor %}
+        <div class="toast-stack" aria-live="polite" aria-atomic="false">
+            {% for message in messages %}
+            <div class="toast toast-{{ message.tags }}" role="{% if 'error' in message.tags %}alert{% else %}status{% endif %}">
+                <span class="toast-icon" aria-hidden="true">
+                    {% if 'success' in message.tags %}{% include "people/_icons.html" with name="check-circle" only %}
+                    {% elif 'error' in message.tags %}{% include "people/_icons.html" with name="alert-triangle" only %}
+                    {% elif 'warning' in message.tags %}{% include "people/_icons.html" with name="alert-triangle" only %}
+                    {% else %}{% include "people/_icons.html" with name="info" only %}{% endif %}
+                </span>
+                <p class="toast-text">{{ message }}</p>
+                <button class="toast-close" type="button" aria-label="Dismiss message">
+                    {% include "people/_icons.html" with name="x" only %}
+                </button>
+            </div>
+            {% endfor %}
+        </div>
         {% endif %}
+
         {% block content %}{% endblock %}
     </main>
-</body>
 
+    {% if user.is_authenticated %}
+    <footer class="app-footer">
+        <div class="footer-inner">
+            <span>Employee Manager</span>
+            <span class="footer-dot" aria-hidden="true"></span>
+            <span>Internal onboarding workspace</span>
+        </div>
+    </footer>
+    {% endif %}
+
+    <script>
+        (function () {
+            var root = document.documentElement;
+            var key = "em-theme";
+
+            function paintSwatches() {
+                var current = root.getAttribute("data-theme") || "a";
+                document.querySelectorAll("[data-theme-choice]").forEach(function (button) {
+                    button.setAttribute("aria-pressed", button.getAttribute("data-theme-choice") === current ? "true" : "false");
+                });
+            }
+
+            document.querySelectorAll("[data-theme-choice]").forEach(function (button) {
+                button.addEventListener("click", function () {
+                    var theme = button.getAttribute("data-theme-choice");
+                    root.setAttribute("data-theme", theme);
+                    try { window.localStorage.setItem(key, theme); } catch (e) { /* storage blocked */ }
+                    try {
+                        var url = new URL(window.location.href);
+                        url.searchParams.set("theme", theme);
+                        window.history.replaceState({}, "", url);
+                    } catch (e) { /* no URL API */ }
+                    paintSwatches();
+                });
+            });
+            paintSwatches();
+
+            document.querySelectorAll(".toast-close").forEach(function (button) {
+                button.addEventListener("click", function () {
+                    var toast = button.closest(".toast");
+                    if (!toast) { return; }
+                    toast.classList.add("is-leaving");
+                    window.setTimeout(function () { toast.remove(); }, 160);
+                });
+            });
+
+            document.querySelectorAll(".toast").forEach(function (toast) {
+                if (toast.classList.contains("toast-error") || toast.classList.contains("toast-warning")) { return; }
+                window.setTimeout(function () {
+                    if (!toast.isConnected) { return; }
+                    toast.classList.add("is-leaving");
+                    window.setTimeout(function () { toast.remove(); }, 160);
+                }, 7000);
+            });
+        })();
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
 </html>

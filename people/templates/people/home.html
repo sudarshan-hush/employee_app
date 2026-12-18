@@ -1,6 +1,87 @@
 {% extends "base.html" %}
 
+{% block title %}Overview · Employee Manager{% endblock %}
+
 {% block content %}
-  <h1>Welcome, {{ user.get_username }}</h1>
-  <p>The employee list will appear here next.</p>
+{% if user.is_authenticated %}
+<div class="page-head">
+    <div class="page-head-copy">
+        <p class="eyebrow">Recruiter workspace</p>
+        <h1>Good to see you, {{ user.get_username }}</h1>
+        <p class="lede">Everything you need to move a new hire from invited to active.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-primary" href="{% url 'add_employee' %}">
+            {% include "people/_icons.html" with name="plus" only %}
+            Add employee
+        </a>
+    </div>
+</div>
+
+<section class="overview-hero panel">
+    <div class="overview-hero-copy">
+        <p class="eyebrow">Start here</p>
+        <h2>Onboard someone new</h2>
+        <p>Create the employee record and login in one step. They’ll receive a temporary password, upload their documents, and land in your review queue.</p>
+        <div class="hero-actions">
+            <a class="btn btn-primary" href="{% url 'add_employee' %}">Create employee record</a>
+            <a class="btn btn-secondary" href="{% url 'employee_list' %}">Open employee directory</a>
+        </div>
+    </div>
+    <div class="overview-hero-visual" aria-hidden="true">
+        <div class="flow-row">
+            <span class="flow-index">01</span>
+            <span class="flow-label">Invite</span>
+            <span class="status status-invited">Invited</span>
+        </div>
+        <div class="flow-row">
+            <span class="flow-index">02</span>
+            <span class="flow-label">Collect documents</span>
+            <span class="status status-onboarding">Onboarding</span>
+        </div>
+        <div class="flow-row">
+            <span class="flow-index">03</span>
+            <span class="flow-label">Review &amp; approve</span>
+            <span class="status status-submitted">Submitted</span>
+        </div>
+        <div class="flow-row">
+            <span class="flow-index">04</span>
+            <span class="flow-label">Ready to work</span>
+            <span class="status status-active">Active</span>
+        </div>
+    </div>
+</section>
+
+<div class="card-grid">
+    <a class="action-card" href="{% url 'employee_list' %}">
+        <span class="action-card-icon">{% include "people/_icons.html" with name="users" only %}</span>
+        <span class="action-card-body">
+            <span class="action-card-title">Employee directory</span>
+            <span class="action-card-text">Search people, check onboarding status and expand their documents.</span>
+        </span>
+        {% include "people/_icons.html" with name="arrow-right" only %}
+    </a>
+
+    <a class="action-card" href="{% url 'notifications' %}">
+        <span class="action-card-icon">
+            {% include "people/_icons.html" with name="bell" only %}
+            {% if unread_count %}<span class="action-card-count">{{ unread_count }}</span>{% endif %}
+        </span>
+        <span class="action-card-body">
+            <span class="action-card-title">Notifications</span>
+            <span class="action-card-text">{% if unread_count %}{{ unread_count }} unread update{{ unread_count|pluralize }} waiting for you.{% else %}You’re all caught up.{% endif %}</span>
+        </span>
+        {% include "people/_icons.html" with name="arrow-right" only %}
+    </a>
+
+    <a class="action-card" href="{% url 'add_employee' %}">
+        <span class="action-card-icon">{% include "people/_icons.html" with name="plus" only %}</span>
+        <span class="action-card-body">
+            <span class="action-card-title">Add employee</span>
+            <span class="action-card-text">Create a login and start an onboarding record in under a minute.</span>
+        </span>
+        {% include "people/_icons.html" with name="arrow-right" only %}
+    </a>
+</div>
+{% endif %}
 {% endblock %}
