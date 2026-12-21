@@ -1148,22 +1148,6 @@ button {
     transform: translateX(8px);
 }
 
-/* Temp password shown in the directory while it is still valid. */
-.temp-password {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    background: var(--surface-2);
-    padding: 1px 6px;
-    border-radius: 4px;
-    border: 1px dashed var(--line);
-    user-select: text;
-    cursor: default;
-}
-
-.text-muted {
-    color: var(--text-muted);
-}
-
 /* ---------- Forms ---------- */
 .form-layout {
     display: grid;

@@ -45,7 +45,6 @@
                 <th scope="col">Role</th>
                 <th scope="col">Department</th>
                 <th scope="col">Status</th>
-                <th scope="col">Temp password</th>
                 <th scope="col">Documents</th>
                 <th scope="col" class="cell-actions">Actions</th>
             </tr>
@@ -67,13 +66,6 @@
                 <td data-label="Department">{{ emp.department.name }}</td>
                 <td data-label="Status">
                     <span class="status status-{{ emp.status|lower }}">{{ emp.get_status_display }}</span>
-                </td>
-                <td data-label="Temp password">
-                    {% if emp.must_change_password and emp.temp_password_logs %}
-                    <span class="temp-password">{{ emp.temp_password_logs.0.new_value }}</span>
-                    {% else %}
-                    <span class="text-muted">—</span>
-                    {% endif %}
                 </td>
                 <td data-label="Documents">
                     <details class="doc-drawer">

@@ -1,5 +1,5 @@
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q, Prefetch
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, render
 from .models import Employee
 from django.contrib import messages                 # one-time messages shown on the next page
@@ -118,18 +118,7 @@ def home(request):
 def employee_list(request):
     query = request.GET.get("q", "").strip()
         # prefetch_related loads all documents for the page in one extra query.
-    # Also prefetch the latest CREATE audit log that carries the temporary
-    # password, so it can be shown in the directory even after the toast is gone.
-    employees = Employee.objects.select_related("role", "department").prefetch_related(
-        "documents__document_type",
-        Prefetch(
-            "audit_logs",
-            queryset=AuditLog.objects.filter(
-                action=AuditLog.Action.CREATE, field="temporary_password"
-            ).order_by("-created_at"),
-            to_attr="temp_password_logs",
-        ),
-    )
+    employees = Employee.objects.select_related("role", "department").prefetch_related("documents__document_type")
     if query:
         employees = employees.filter(
             Q(first_name__icontains=query)
