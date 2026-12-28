@@ -15,5 +15,5 @@ __pycache__/
 .vscode/
 # Personal learning notes/site (generated, not part of the app)
 learn frontend/
-
+todo-list.txt
 design-review/
