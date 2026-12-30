@@ -35,7 +35,16 @@ INSTALLED_APPS = [
 
     # Your application
     "people",
+    # Mail sender 
+    "anymail",
 ]
+
+ANYMAIL = {
+    "BREVO_API_KEY": os.environ.get("BREVO_API_KEY"),
+}
+
+EMAIL_BACKEND = "anymail.backends.brevo.EmailBackend"
+DEFAULT_FROM_EMAIL = f"Supai HR Team <{os.environ.get('BREVO_FROM_EMAIL')}>"
 
 # Middleware
 MIDDLEWARE = [
@@ -118,6 +127,6 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "home"
 
-# Email configuration (development)
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+# # Email configuration (development)
+# EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
     

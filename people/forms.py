@@ -1,8 +1,25 @@
 import os
 from django import forms
 from .models import Employee, DocumentType
+from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
+
+
+class EmailAuthenticationForm(AuthenticationForm):
+    username = forms.EmailField(
+        label="Work email",
+        widget=forms.EmailInput(
+            attrs={
+                "autofocus": True,
+                "autocomplete": "email",
+                "placeholder": "you@company.com",
+            }
+        ),
+    )
+
+    def clean_username(self):
+        return self.cleaned_data["username"].strip().lower()
 
 
 class EmployeeForm(forms.ModelForm):
@@ -86,14 +103,8 @@ class DocumentUploadForm(forms.Form):
     def clean(self):
         cleaned = super().clean()
         doc_type = cleaned.get("document_type")
-        slot = (cleaned.get("slot") or "").strip()
-
-        if doc_type is not None:
-            if doc_type.allow_multiple and not slot:
-                self.add_error("slot", "Please say which one this is (e.g. Semester 1).")
-            if not doc_type.allow_multiple:
-                slot = ""   # single-file types never use a slot
-        cleaned["slot"] = slot
+        if doc_type is not None and not doc_type.allow_multiple:
+            cleaned["slot"] = ""   # single-file types never use a slot
         return cleaned
 
 class EmployeeProfileForm(forms.ModelForm):

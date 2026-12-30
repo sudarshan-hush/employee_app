@@ -32,10 +32,34 @@
         </div>
         <div class="stat">
             <span class="stat-label">Files</span>
-            <span class="stat-value mono">{{ docs|length }}</span>
+            <span class="stat-value mono">{{ total_docs }}</span>
         </div>
     </div>
 </section>
+
+{% if total_docs %}
+<section class="panel docs-filter-panel">
+    <div class="doc-filter-bar">
+        <nav class="doc-tabs" aria-label="Filter documents by review status">
+            {% for tab in status_tabs %}
+            <a class="doc-tab doc-tab-{{ tab.key }}{% if active_status == tab.key %} is-active{% endif %}"
+               href="{% url 'employee_documents' employee.pk %}?status={{ tab.key }}"
+               {% if active_status == tab.key %}aria-current="page"{% endif %}>
+                <span class="doc-tab-dot" aria-hidden="true"></span>
+                <span class="doc-tab-label">{{ tab.label }}</span>
+                <span class="doc-tab-count">{{ tab.count }}</span>
+            </a>
+            {% endfor %}
+        </nav>
+        {% if active_status != "all" %}
+        <a class="doc-filter-reset" href="{% url 'employee_documents' employee.pk %}">
+            {% include "people/_icons.html" with name="x" only %}
+            Clear filter
+        </a>
+        {% endif %}
+    </div>
+</section>
+{% endif %}
 
 {% if docs %}
 <div class="table-wrap">
@@ -74,12 +98,45 @@
                     {% endif %}
                 </td>
                 <td data-label="Action" class="cell-actions">
-                    <a class="btn btn-sm btn-secondary" href="{% url 'review_document' d.pk %}">Review</a>
+                    <div class="row-actions">
+                        <button type="button" class="btn btn-sm btn-secondary"
+                                data-doc-open-preview
+                                data-doc-url="{% url 'download_document' d.pk %}"
+                                data-doc-review-url="{% url 'review_document' d.pk %}"
+                                data-doc-mime="{{ d.mime_type }}"
+                                data-doc-name="{{ d.file_name }}"
+                                data-doc-title="{{ d.document_type.label }}{% if d.slot %} · {{ d.slot }}{% endif %}"
+                                data-doc-meta="{{ d.file_name }} · {{ d.size_bytes|filesizeformat }}"
+                                data-doc-status="{{ d.status }}"
+                                data-doc-status-label="{{ d.get_status_display }}"
+                                data-doc-reason="{{ d.rejection_reason }}">
+                            {% include "people/_icons.html" with name="eye" only %}
+                            View
+                        </button>
+                        <button type="button" class="btn btn-sm btn-danger-ghost"
+                                data-doc-open-reject
+                                data-doc-review-url="{% url 'review_document' d.pk %}"
+                                data-doc-name="{{ d.file_name }}"
+                                data-doc-title="{{ d.document_type.label }}{% if d.slot %} · {{ d.slot }}{% endif %}"
+                                data-doc-reason="{{ d.rejection_reason }}">
+                            {% include "people/_icons.html" with name="x" only %}
+                            Reject
+                        </button>
+                    </div>
                 </td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
+</div>
+{% elif total_docs %}
+<div class="panel">
+    <div class="empty-state">
+        <span class="empty-icon">{% include "people/_icons.html" with name="file-text" only %}</span>
+        <h2>No {{ active_tab_label|lower }} documents</h2>
+        <p>{{ employee.first_name }} has no documents in this status right now.</p>
+        <a class="btn btn-secondary" href="{% url 'employee_documents' employee.pk %}">Clear filter</a>
+    </div>
 </div>
 {% else %}
 <div class="panel">
@@ -91,4 +148,6 @@
     </div>
 </div>
 {% endif %}
+
+{% include "people/_document_preview_modal.html" %}
 {% endblock %}

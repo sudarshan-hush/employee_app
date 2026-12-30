@@ -7,7 +7,7 @@
     <div class="page-head-copy">
         <p class="eyebrow">Employee onboarding</p>
         <h1>My documents</h1>
-        <p class="lede">Upload each required document, check its review status, then submit your onboarding.</p>
+        <p class="lede">Upload each required document, track its review status and submit your onboarding.</p>
     </div>
     <div class="page-actions">
         <span class="status status-{{ employee.status|lower }}">{{ employee.get_status_display }}</span>
@@ -15,142 +15,145 @@
 </div>
 
 <div class="docs-layout">
-    <div class="stack">
-        <section class="panel checklist-panel" data-checklist>
-            <div class="panel-head checklist-head">
-                <div>
-                    <p class="eyebrow">Checklist</p>
-                    <h2>Required documents</h2>
-                </div>
-                <div class="progress-block">
-                    <p class="progress-text">
-                        <span class="js-progress-label">Checking documents…</span>
-                    </p>
-                    <div class="progress-track" role="progressbar" aria-label="Required documents uploaded" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                        <div class="progress-fill js-progress-fill"></div>
-                    </div>
+    <section class="panel checklist-panel" data-checklist>
+        <div class="checklist-head">
+            <div class="checklist-heading">
+                <p class="eyebrow">Checklist</p>
+                <h2>Required documents</h2>
+            </div>
+            <div class="progress-block">
+                <p class="progress-text"><strong>{{ required_done }}</strong> of {{ required_total }} required documents uploaded</p>
+                <div class="progress-track" role="progressbar" aria-label="Required documents uploaded" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ required_percent }}">
+                    <div class="progress-fill" style="width: {{ required_percent }}%;"></div>
                 </div>
             </div>
+        </div>
 
-            <div class="alert alert-success js-checklist-complete" hidden>
-                <span class="alert-icon">{% include "people/_icons.html" with name="check-circle" only %}</span>
-                <div>
-                    <strong class="alert-title">Checklist complete</strong>
-                    <p class="alert-body">Every required document has been uploaded. You can submit for review from the panel beside this checklist.</p>
-                </div>
-            </div>
-            <div class="alert alert-info js-checklist-incomplete" hidden>
-                <span class="alert-icon">{% include "people/_icons.html" with name="info" only %}</span>
-                <div>
-                    <strong class="alert-title">Still missing required documents</strong>
-                    <p class="alert-body">Upload the missing items below. Optional document types can be added at any time.</p>
-                </div>
-            </div>
+        <div class="doc-filter-bar">
+            <nav class="doc-tabs" aria-label="Filter documents by review status">
+                {% for tab in status_tabs %}
+                <a class="doc-tab doc-tab-{{ tab.key }}{% if active_status == tab.key %} is-active{% endif %}"
+                   href="{% url 'my_documents' %}?status={{ tab.key }}"
+                   {% if active_status == tab.key %}aria-current="page"{% endif %}>
+                    <span class="doc-tab-dot" aria-hidden="true"></span>
+                    <span class="doc-tab-label">{{ tab.label }}</span>
+                    <span class="doc-tab-count">{{ tab.count }}</span>
+                </a>
+                {% endfor %}
+            </nav>
+            {% if active_status != "all" %}
+            <a class="doc-filter-reset" href="{% url 'my_documents' %}">
+                {% include "people/_icons.html" with name="x" only %}
+                Clear filter
+            </a>
+            {% endif %}
+        </div>
 
-            <div class="check-list">
-                {% for row in rows %}
-                <div class="check-item {% if row.missing %}is-missing{% else %}is-present{% endif %}" data-required="{% if row.type.is_required %}1{% else %}0{% endif %}" data-uploaded="{% if row.missing %}0{% else %}1{% endif %}">
+        {% if form.errors %}
+        <div class="alert alert-error checklist-error" role="alert">
+            <span class="alert-icon">{% include "people/_icons.html" with name="alert-triangle" only %}</span>
+            <div>
+                <strong class="alert-title">Upload failed</strong>
+                <ul class="alert-list">
+                    {% for field in form %}
+                    {% for error in field.errors %}<li>{{ field.label }}: {{ error }}</li>{% endfor %}
+                    {% endfor %}
+                    {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+                </ul>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="check-grid">
+            {% for row in rows %}
+            <article class="check-item {% if row.missing %}is-missing{% else %}is-present{% endif %}">
+                <header class="check-card-head">
                     <span class="check-mark" aria-hidden="true">
                         {% if row.missing %}{% include "people/_icons.html" with name="circle" only %}{% else %}{% include "people/_icons.html" with name="check" only %}{% endif %}
                     </span>
-                    <div class="check-body">
-                        <div class="check-title-row">
-                            <span class="check-title">{{ row.type.label }}</span>
+                    <div class="check-card-title">
+                        <h3 class="check-title">{{ row.type.label }}</h3>
+                        <div class="check-card-meta">
                             {% if not row.type.is_required %}<span class="tag">Optional</span>{% endif %}
                             {% if row.missing %}
                             <span class="status status-missing">Not uploaded</span>
+                            {% elif row.type.allow_multiple %}
+                            <span class="check-note">{{ row.files|length }} file{{ row.files|length|pluralize }}</span>
                             {% endif %}
                         </div>
-
-                        {% if row.missing %}
-                        <p class="check-hint">
-                            {% if row.type.allow_multiple %}Upload one file per item — add a slot such as “Semester 1” or an employer name.
-                            {% else %}Upload this document to complete the checklist.{% endif %}
-                        </p>
-                        {% else %}
-                        <div class="file-list">
-                            {% for f in row.files %}
-                            <div class="file-item">
-                                <span class="file-glyph" aria-hidden="true">{% include "people/_icons.html" with name="file-text" only %}</span>
-                                <div class="file-item-main">
-                                    <a class="file-name" href="{% url 'download_document' f.pk %}" target="_blank" rel="noopener">{{ f.file_name }}</a>
-                                    <span class="file-meta">
-                                        {% if f.slot %}{{ f.slot }} <span class="dot-sep" aria-hidden="true">·</span> {% endif %}
-                                        {{ f.size_bytes|filesizeformat }} <span class="dot-sep" aria-hidden="true">·</span> {{ f.uploaded_at|date:"d M Y" }}
-                                    </span>
-                                    {% if f.status == "REJECTED" and f.rejection_reason %}
-                                    <span class="doc-reason">Rejected: {{ f.rejection_reason }} Upload a replacement to resubmit it for review.</span>
-                                    {% endif %}
-                                </div>
-                                <span class="status status-doc-{{ f.status|lower }}">{{ f.get_status_display }}</span>
-                            </div>
-                            {% endfor %}
-                        </div>
-                        {% endif %}
                     </div>
-                </div>
-                {% empty %}
-                <div class="empty-state">
-                    <span class="empty-icon">{% include "people/_icons.html" with name="inbox" only %}</span>
-                    <h2>No document types configured</h2>
-                    <p>An administrator needs to add active document types before you can upload anything.</p>
-                </div>
-                {% endfor %}
-            </div>
-        </section>
-    </div>
+                    <button type="button" class="btn btn-sm btn-secondary upload-toggle"
+                            data-upload-trigger="upload-form-{{ row.type.pk }}"
+                            title="PDF, JPG or PNG · max 10 MB{% if not row.missing and not row.type.allow_multiple %} · replaces the current file{% endif %}">
+                        {% include "people/_icons.html" with name="upload" only %}
+                        {% if row.missing %}Upload{% elif row.type.allow_multiple %}Add file{% else %}Replace{% endif %}
+                    </button>
+                </header>
 
-    <aside class="stack">
-        <section class="panel">
-            <p class="eyebrow">Upload</p>
-            <h2 class="panel-title">Add a document</h2>
-            <p class="panel-sub">Pick the document type, add a slot if you are uploading several files for it, then choose the file.</p>
+                <form method="post" enctype="multipart/form-data" class="inline-upload-form"
+                      id="upload-form-{{ row.type.pk }}" hidden>
+                    {% csrf_token %}
+                    <input type="hidden" name="document_type" value="{{ row.type.pk }}">
+                    <input id="file-{{ row.type.pk }}" type="file" name="file" accept=".pdf,.jpg,.jpeg,.png"
+                           aria-label="{{ row.type.label }} file" title="PDF, JPG or PNG, max 10 MB" tabindex="-1" required>
+                </form>
 
-            {% if form.errors %}
-            <div class="alert alert-error" role="alert">
-                <span class="alert-icon">{% include "people/_icons.html" with name="alert-triangle" only %}</span>
-                <div>
-                    <strong class="alert-title">Upload failed</strong>
-                    <ul class="alert-list">
-                        {% for field in form %}
-                        {% for error in field.errors %}<li>{{ field.label }}: {{ error }}</li>{% endfor %}
-                        {% endfor %}
-                        {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
-                    </ul>
-                </div>
-            </div>
-            {% endif %}
-
-            <form method="post" enctype="multipart/form-data" class="upload-form" novalidate>
-                {% csrf_token %}
-                {% for field in form %}
-                <div class="field{% if field.errors %} field-invalid{% endif %}">
-                    <label class="field-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-                    {{ field }}
-                    {% if field.help_text %}
-                    <div class="field-help">{{ field.help_text }}</div>
-                    {% endif %}
-                    {% for error in field.errors %}
-                    <p class="field-error">{{ error }}</p>
+                {% if row.missing %}
+                <p class="check-hint">
+                    {% if row.type.allow_multiple %}Upload one file per item — files are numbered automatically.{% else %}Upload this document to complete the checklist.{% endif %}
+                </p>
+                {% else %}
+                <div class="file-list">
+                    {% for f in row.files %}
+                    <div class="file-item{% if f.status == 'REJECTED' %} is-rejected{% endif %}">
+                        <span class="file-glyph" aria-hidden="true">{% include "people/_icons.html" with name="file-text" only %}</span>
+                        <div class="file-item-main">
+                            <a class="file-name" href="{% url 'download_document' f.pk %}" target="_blank" rel="noopener">{{ f.file_name }}</a>
+                            <span class="file-meta">
+                                {% if f.slot %}{% if f.slot.isdigit %}#{{ f.slot }}{% else %}{{ f.slot }}{% endif %} <span class="dot-sep" aria-hidden="true">·</span> {% endif %}
+                                {{ f.size_bytes|filesizeformat }} <span class="dot-sep" aria-hidden="true">·</span> {{ f.uploaded_at|date:"d M Y" }}
+                            </span>
+                            {% if f.status == "REJECTED" and f.rejection_reason %}
+                            <span class="doc-reason">Rejected: {{ f.rejection_reason }} Upload a replacement to resubmit.</span>
+                            {% endif %}
+                        </div>
+                        <span class="status status-doc-{{ f.status|lower }}">{{ f.get_status_display }}</span>
+                        <button type="button" class="file-remove"
+                                data-doc-delete
+                                data-doc-delete-url="{% url 'delete_document' f.pk %}"
+                                data-doc-name="{{ f.file_name }}"
+                                data-doc-type="{{ row.type.label }}"
+                                aria-label="Remove {{ f.file_name }}"
+                                title="Remove file">
+                            {% include "people/_icons.html" with name="trash" only %}
+                        </button>
+                    </div>
                     {% endfor %}
                 </div>
-                {% endfor %}
-                <button class="btn btn-primary btn-block" type="submit">
-                    {% include "people/_icons.html" with name="upload" only %}
-                    Upload document
-                </button>
-            </form>
-            <p class="upload-note">
-                {% include "people/_icons.html" with name="info" only %}
-                <span>PDF, JPG or PNG, up to 10 MB. Uploading to an existing slot replaces that file and resets it to Pending review.</span>
-            </p>
-        </section>
+                {% endif %}
+            </article>
+            {% empty %}
+            <div class="empty-state check-grid-empty">
+                <span class="empty-icon">{% include "people/_icons.html" with name="inbox" only %}</span>
+                {% if active_status == "all" %}
+                <h2>No document types configured</h2>
+                <p>An administrator needs to add active document types before you can upload anything.</p>
+                {% else %}
+                <h2>No {{ active_status }} documents</h2>
+                <p>Try another status filter or show all documents.</p>
+                <a class="btn btn-secondary" href="{% url 'my_documents' %}">Show all documents</a>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </section>
 
+    <aside class="docs-side">
         <section class="panel submit-panel">
             {% if employee.status == "INVITED" or employee.status == "ONBOARDING" %}
             <p class="eyebrow">Finish</p>
             <h2 class="panel-title">Submit onboarding</h2>
-            <p class="panel-sub">When every required document is uploaded, submit your onboarding. Your recruiter is notified and will review the files.</p>
+            <p class="panel-sub">Submit once every required document is uploaded. Your recruiter will be notified to review them.</p>
             <form method="post" action="{% url 'submit_onboarding' %}">
                 {% csrf_token %}
                 <button class="btn btn-primary btn-block" type="submit">
@@ -160,7 +163,7 @@
             </form>
             <p class="decision-note">
                 {% include "people/_icons.html" with name="info" only %}
-                Submission only succeeds once every required document type has at least one uploaded file.
+                Requires at least one file for every required document type.
             </p>
             {% elif employee.status == "SUBMITTED" %}
             <div class="submit-state">
@@ -168,7 +171,7 @@
                 <div>
                     <p class="eyebrow">Finish</p>
                     <h2 class="panel-title">Submitted for review</h2>
-                    <p class="panel-sub">Your recruiter has been notified. You can still add or replace documents while you wait.</p>
+                    <p class="panel-sub">Your recruiter has been notified. You can still add or replace files while you wait.</p>
                 </div>
             </div>
             {% elif employee.status == "ACTIVE" %}
@@ -191,8 +194,58 @@
             </div>
             {% endif %}
         </section>
+
+        <section class="panel docs-guide" aria-label="File rules">
+            <p class="eyebrow">File rules</p>
+            <ul class="guide-list">
+                <li>
+                    <span class="guide-icon" aria-hidden="true">{% include "people/_icons.html" with name="file-text" only %}</span>
+                    <span><strong>PDF, JPG or PNG</strong> up to 10 MB per file.</span>
+                </li>
+                <li>
+                    <span class="guide-icon" aria-hidden="true">{% include "people/_icons.html" with name="refresh" only %}</span>
+                    <span>Replacing a file resets its status to pending review.</span>
+                </li>
+                <li>
+                    <span class="guide-icon" aria-hidden="true">{% include "people/_icons.html" with name="alert-triangle" only %}</span>
+                    <span>Rejected files are marked in red with the reviewer's reason.</span>
+                </li>
+            </ul>
+        </section>
     </aside>
 </div>
+
+<dialog class="doc-dialog doc-dialog-sm" id="doc-delete-dialog" aria-labelledby="doc-delete-title">
+    <form method="post" class="doc-dialog-card" data-doc-delete-form>
+        {% csrf_token %}
+        <header class="doc-dialog-head">
+            <div class="doc-dialog-heading">
+                <p class="eyebrow">Remove file</p>
+                <h2 id="doc-delete-title" data-doc-delete-heading>Remove document</h2>
+                <p class="doc-dialog-meta" data-doc-delete-meta></p>
+            </div>
+            <button type="button" class="btn btn-sm btn-ghost doc-dialog-close" data-doc-delete-close
+                    aria-label="Close removal dialog" title="Close">
+                {% include "people/_icons.html" with name="x" only %}
+            </button>
+        </header>
+
+        <div class="doc-dialog-body">
+            <p class="doc-delete-warning">
+                {% include "people/_icons.html" with name="alert-triangle" only %}
+                <span>This permanently removes the file from your checklist and its review history here. You can upload it again if it is still needed.</span>
+            </p>
+        </div>
+
+        <footer class="doc-dialog-foot">
+            <button type="button" class="btn btn-sm btn-secondary" data-doc-delete-cancel>Keep file</button>
+            <button class="btn btn-sm btn-danger" type="submit">
+                {% include "people/_icons.html" with name="trash" only %}
+                Remove file
+            </button>
+        </footer>
+    </form>
+</dialog>
 {% endblock %}
 
 {% block scripts %}
@@ -200,34 +253,59 @@
     (function () {
         var checklist = document.querySelector("[data-checklist]");
         if (!checklist) { return; }
-        var items = Array.prototype.slice.call(checklist.querySelectorAll(".check-item"));
-        var required = items.filter(function (item) { return item.getAttribute("data-required") === "1"; });
-        var uploaded = required.filter(function (item) { return item.getAttribute("data-uploaded") === "1"; });
-        var total = required.length;
-        var done = uploaded.length;
-        var pct = total ? Math.round((done / total) * 100) : 0;
 
-        var label = checklist.querySelector(".js-progress-label");
-        var fill = checklist.querySelector(".js-progress-fill");
-        var track = checklist.querySelector(".progress-track");
-        var complete = checklist.querySelector(".js-checklist-complete");
-        var incomplete = checklist.querySelector(".js-checklist-incomplete");
+        /* Upload / Add file / Replace opens the OS file picker directly.
+           No inline form UI: picking a file submits it immediately. */
+        checklist.querySelectorAll("[data-upload-trigger]").forEach(function (button) {
+            var form = document.getElementById(button.getAttribute("data-upload-trigger"));
+            if (!form) { return; }
+            var fileInput = form.querySelector('input[type="file"]');
 
-        if (label) {
-            label.textContent = done + " of " + total + " required documents uploaded";
-        }
-        if (fill) { fill.style.width = pct + "%"; }
-        if (track) {
-            track.setAttribute("aria-valuenow", String(pct));
-            track.setAttribute("aria-valuetext", done + " of " + total + " required documents uploaded");
-        }
-        if (complete && incomplete) {
-            if (total > 0 && done === total) {
-                complete.hidden = false;
-            } else {
-                incomplete.hidden = false;
+            button.addEventListener("click", function () {
+                if (fileInput && !button.disabled) { fileInput.click(); }
+            });
+
+            if (fileInput) {
+                fileInput.addEventListener("change", function () {
+                    if (!fileInput.files || !fileInput.files.length) { return; }
+                    button.disabled = true;
+                    button.classList.add("is-uploading");
+                    button.textContent = "Uploading…";
+                    form.submit();
+                });
             }
-        }
+        });
+    })();
+
+    /* File removal: the trash button asks for confirmation, then deletes. */
+    (function () {
+        var dialog = document.getElementById("doc-delete-dialog");
+        if (!dialog) { return; }
+
+        var form = dialog.querySelector("[data-doc-delete-form]");
+        var heading = dialog.querySelector("[data-doc-delete-heading]");
+        var meta = dialog.querySelector("[data-doc-delete-meta]");
+        var keepButton = dialog.querySelector("[data-doc-delete-cancel]");
+
+        document.addEventListener("click", function (event) {
+            var trigger = event.target.closest("[data-doc-delete]");
+            if (!trigger) { return; }
+            form.setAttribute("action", trigger.getAttribute("data-doc-delete-url") || "");
+            heading.textContent = "Remove " + (trigger.getAttribute("data-doc-type") || "document");
+            meta.textContent = trigger.getAttribute("data-doc-name") || "";
+            dialog.showModal();
+            keepButton.focus();
+        });
+
+        dialog.querySelector("[data-doc-delete-close]").addEventListener("click", function () {
+            dialog.close();
+        });
+        keepButton.addEventListener("click", function () {
+            dialog.close();
+        });
+        dialog.addEventListener("click", function (event) {
+            if (event.target === dialog) { dialog.close(); }
+        });
     })();
 </script>
 {% endblock %}

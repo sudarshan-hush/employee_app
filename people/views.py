@@ -1,5 +1,5 @@
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, render
 from .models import Employee
 from django.contrib import messages                 # one-time messages shown on the next page
@@ -12,15 +12,38 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.forms import PasswordChangeForm   # Django's ready-made "old + new password" form
 import os
 import hashlib
-from .models import EmployeeDocument, DocumentType, Notification
-from .forms import DocumentUploadForm, ALLOWED_TYPES    
-from .forms import EmployeeForm
-from .models import AuditLog, Employee
-from django.http import HttpResponse, HttpResponseForbidden
+import logging
+from .models import (
+    EmployeeDocument,
+    DocumentType,
+    Notification,
+    AuditLog,
+    Employee,
+    Role,
+    Department,
+)
+from .forms import DocumentUploadForm, ALLOWED_TYPES, EmployeeProfileForm, EmployeeForm
+from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
 from django.utils import timezone
+from django.utils.dateparse import parse_date
+from django.views.decorators.clickjacking import xframe_options_sameorigin
+from django.views.decorators.http import require_POST
 from functools import wraps
-from .forms import DocumentUploadForm, ALLOWED_TYPES, EmployeeProfileForm
-from functools import wraps
+from .emails import (
+    send_account_created_email,
+    send_recruiter_employee_created_email,
+    send_recruiter_submitted_email,
+    get_recruiter_email,
+    send_document_rejected_email,
+    send_all_accepted_email
+)
+
+logger = logging.getLogger(__name__)
+
+
+def health(request):
+    return JsonResponse({"status": "ok"})
+
 
 def onboarding_complete(view_func):
     @wraps(view_func)
@@ -74,6 +97,25 @@ def add_employee(request):
                     new_value=temp_password,
                 )
 
+            try:
+                send_account_created_email(
+                    employee.email,
+                    employee.full_name,
+                    temp_password,
+                )
+            except Exception as error:
+                logger.exception("Could not send account email: %s", error)
+                        # Notify the recruiter who created the employee.
+            # request.user is the logged-in recruiter, so their email is already known here.
+            try:
+                send_recruiter_employee_created_email(
+                    request.user.email,
+                    employee.full_name,
+                    employee.email,
+                    temp_password
+                )
+            except Exception as error:
+                logger.exception("Could not send recruiter email: %s", error)
 
             messages.success(
                 request,
@@ -117,8 +159,32 @@ def home(request):
 @login_required
 def employee_list(request):
     query = request.GET.get("q", "").strip()
-        # prefetch_related loads all documents for the page in one extra query.
-    employees = Employee.objects.select_related("role", "department").prefetch_related("documents__document_type")
+    status = request.GET.get("status", "").strip()
+    role_id = request.GET.get("role", "").strip()
+    department_id = request.GET.get("department", "").strip()
+    date_from = request.GET.get("date_from", "").strip()
+    date_to = request.GET.get("date_to", "").strip()
+
+    # Newest employees are always shown first unless the recruiter filters the list.
+    employees = (
+        Employee.objects.select_related("role", "department")
+        .prefetch_related("documents__document_type")
+        .annotate(
+            doc_total=Count("documents", distinct=True),
+            doc_pending=Count(
+                "documents",
+                filter=Q(documents__status=EmployeeDocument.Status.PENDING),
+                distinct=True,
+            ),
+            doc_rejected=Count(
+                "documents",
+                filter=Q(documents__status=EmployeeDocument.Status.REJECTED),
+                distinct=True,
+            ),
+        )
+        .order_by("-created_at", "-pk")
+    )
+
     if query:
         employees = employees.filter(
             Q(first_name__icontains=query)
@@ -128,11 +194,53 @@ def employee_list(request):
             | Q(role__name__icontains=query)
         )
 
+    valid_statuses = {value for value, _label in Employee.Status.choices}
+    if status in valid_statuses:
+        employees = employees.filter(status=status)
+    else:
+        status = ""
+
+    if role_id.isdigit():
+        employees = employees.filter(role_id=int(role_id))
+    else:
+        role_id = ""
+
+    if department_id.isdigit():
+        employees = employees.filter(department_id=int(department_id))
+    else:
+        department_id = ""
+
+    parsed_from = parse_date(date_from) if date_from else None
+    if parsed_from:
+        employees = employees.filter(created_at__date__gte=parsed_from)
+    else:
+        date_from = ""
+
+    parsed_to = parse_date(date_to) if date_to else None
+    if parsed_to:
+        employees = employees.filter(created_at__date__lte=parsed_to)
+    else:
+        date_to = ""
+
+    has_filters = any([query, status, role_id, department_id, date_from, date_to])
+
     # The dictionary passes data into the template. The keys become variable names there.
     return render(
         request,
         "people/employee_list.html",
-        {"employees": employees, "query": query},
+        {
+            "employees": employees,
+            "query": query,
+            "status": status,
+            "role_id": role_id,
+            "department_id": department_id,
+            "date_from": date_from,
+            "date_to": date_to,
+            "statuses": Employee.Status.choices,
+            "roles": Role.objects.all(),
+            "departments": Department.objects.all(),
+            "has_filters": has_filters,
+        },
     )
 
 @login_required
@@ -193,8 +301,20 @@ def my_documents(request):
         form = DocumentUploadForm(request.POST, request.FILES)   # FILES holds the uploaded file
         if form.is_valid():
             doc_type = form.cleaned_data["document_type"]
-            slot = form.cleaned_data["slot"]
             upload = form.cleaned_data["file"]
+
+            if doc_type.allow_multiple:
+                existing_slots = set(
+                    employee.documents.filter(document_type=doc_type)
+                    .values_list("slot", flat=True)
+                )
+                numbers = [int(value) for value in existing_slots if value.isdigit()]
+                next_number = max(numbers, default=0) + 1
+                while str(next_number) in existing_slots:
+                    next_number += 1
+                slot = str(next_number)
+            else:
+                slot = ""
 
             data = upload.read()
             ext = os.path.splitext(upload.name)[1].lower()
@@ -247,19 +367,72 @@ def my_documents(request):
         form = DocumentUploadForm()
 
     # Build one row per active document type: the type plus its uploaded file(s).
-    # Pros of this: the template is simple. Alternative: a separate query per type (slower).
+    # The required-document progress is calculated before status filtering so
+    # switching tabs never changes the "x of y required documents uploaded" value.
     documents = list(employee.documents.select_related("document_type"))
+    active_types = list(DocumentType.objects.filter(is_active=True))
+    uploaded_type_ids = {d.document_type_id for d in documents}
+    required_types = [dt for dt in active_types if dt.is_required]
+    required_total = len(required_types)
+    required_done = sum(1 for dt in required_types if dt.id in uploaded_type_ids)
+    required_percent = round((required_done / required_total) * 100) if required_total else 0
+
+    status_counts = {
+        "all": len(documents),
+        "pending": sum(1 for d in documents if d.status == EmployeeDocument.Status.PENDING),
+        "verified": sum(1 for d in documents if d.status == EmployeeDocument.Status.VERIFIED),
+        "rejected": sum(1 for d in documents if d.status == EmployeeDocument.Status.REJECTED),
+    }
+    active_status = request.GET.get("status", "all").strip().lower()
+    if active_status not in {"all", "pending", "verified", "rejected"}:
+        active_status = "all"
+    status_tabs = [
+        {"key": "all", "label": "All", "count": status_counts["all"]},
+        {"key": "pending", "label": "Pending review", "count": status_counts["pending"]},
+        {"key": "verified", "label": "Verified", "count": status_counts["verified"]},
+        {"key": "rejected", "label": "Rejected", "count": status_counts["rejected"]},
+    ]
+
     rows = []
-    for dt in DocumentType.objects.filter(is_active=True):
+    for dt in active_types:
         files = [d for d in documents if d.document_type_id == dt.id]
+        files.sort(
+            key=lambda d: (
+                int(d.slot) if d.slot.isdigit() else 10**9,
+                d.slot.lower(),
+            )
+        )
+        if active_status != "all":
+            files = [d for d in files if d.status.lower() == active_status]
+            if not files:
+                continue
         rows.append({"type": dt, "files": files, "missing": not files})
+
+    upload_error_type_id = ""
+    if form.errors:
+        upload_error_type_id = str(request.POST.get("document_type", ""))
 
     return render(
         request,
         "people/my_documents.html",
-        {"form": form, "rows": rows, "employee": employee},
+        {
+            "form": form,
+            "rows": rows,
+            "employee": employee,
+            "status_tabs": status_tabs,
+            "active_status": active_status,
+            "status_counts": status_counts,
+            "upload_error_type_id": upload_error_type_id,
+            "required_total": required_total,
+            "required_done": required_done,
+            "required_percent": required_percent,
+            "required_complete": required_total > 0 and required_done == required_total,
+        },
     )
+
+
 @login_required
+@xframe_options_sameorigin
 def download_document(request, pk):
     doc = get_object_or_404(EmployeeDocument, pk=pk)
 
@@ -274,22 +447,115 @@ def download_document(request, pk):
     # "inline" = open in the browser tab. Use "attachment" to force a download instead.
     response["Content-Disposition"] = f'inline; filename="{doc.file_name}"'
     return response
+
+@login_required
+@require_POST
+def delete_document(request, pk):
+    """Employees can permanently remove their own uploaded files.
+
+    Recruiters never delete: they review and reject instead, so the file
+    (and its audit trail) stays visible to both sides.
+    """
+    employee = getattr(request.user, "employee", None)
+    if employee is None:
+        return redirect("home")
+
+    doc = get_object_or_404(EmployeeDocument, pk=pk, employee=employee)
+
+    file_name = doc.file_name
+    doc_type = doc.document_type
+    slot = doc.slot
+
+    with transaction.atomic():
+        AuditLog.objects.create(
+            employee=employee,
+            employee_name=employee.full_name,
+            actor=request.user,
+            action=AuditLog.Action.DELETE,
+            field=doc_type.code,
+            old_value=file_name,
+            new_value="",
+        )
+        doc.delete()
+
+        # Keep multi-file numbering gapless: after removing #2 of 3,
+        # the remaining files become #1 and #2 again.
+        if slot.isdigit():
+            remaining = sorted(
+                EmployeeDocument.objects.filter(employee=employee, document_type=doc_type),
+                key=lambda item: int(item.slot) if item.slot.isdigit() else 10**9,
+            )
+            for index, item in enumerate(remaining, start=1):
+                if item.slot != str(index):
+                    item.slot = str(index)
+                    item.save(update_fields=["slot"])
+
+    messages.success(request, f"{file_name} was removed.")
+    return redirect("my_documents")
 @user_passes_test(lambda u: u.is_staff, login_url="home")
 @login_required
 def employee_documents(request, pk):
     # The recruiter picks an employee by id, so look them up here.
     employee = get_object_or_404(Employee, pk=pk)
-    docs = employee.documents.select_related("document_type")
+    all_docs = list(employee.documents.select_related("document_type"))
+
+    status_counts = {
+        "all": len(all_docs),
+        "pending": sum(1 for d in all_docs if d.status == EmployeeDocument.Status.PENDING),
+        "verified": sum(1 for d in all_docs if d.status == EmployeeDocument.Status.VERIFIED),
+        "rejected": sum(1 for d in all_docs if d.status == EmployeeDocument.Status.REJECTED),
+    }
+    active_status = request.GET.get("status", "all").strip().lower()
+    if active_status not in {"all", "pending", "verified", "rejected"}:
+        active_status = "all"
+    status_tabs = [
+        {"key": "all", "label": "All", "count": status_counts["all"]},
+        {"key": "pending", "label": "Pending review", "count": status_counts["pending"]},
+        {"key": "verified", "label": "Verified", "count": status_counts["verified"]},
+        {"key": "rejected", "label": "Rejected", "count": status_counts["rejected"]},
+    ]
+    active_tab_label = next(tab["label"] for tab in status_tabs if tab["key"] == active_status)
+
+    if active_status == "all":
+        docs = all_docs
+    else:
+        docs = [d for d in all_docs if d.status.lower() == active_status]
+
     return render(
         request,
         "people/employee_documents.html",
-        {"employee": employee, "docs": docs},
+        {
+            "employee": employee,
+            "docs": docs,
+            "total_docs": len(all_docs),
+            "status_tabs": status_tabs,
+            "active_status": active_status,
+            "active_tab_label": active_tab_label,
+        },
     )
 # @user_passes_test(lambda u: u.is_staff, login_url="home")
 @login_required
 def notifications(request):
-    items = Notification.objects.filter(recipient=request.user)
-    unread = items.filter(is_read=False).count()
+    items = list(Notification.objects.filter(recipient=request.user))
+    unread = sum(1 for note in items if not note.is_read)
+
+    # The notification table stores a plain message. Derive a tone from it so
+    # rejections are always shown in red, verified updates in green, etc.
+    for note in items:
+        lowered = note.message.lower()
+        if "rejected" in lowered:
+            note.tone = "danger"
+            note.kind = "Rejected"
+        elif "verified" in lowered or "accepted" in lowered:
+            note.tone = "success"
+            note.kind = "Verified"
+        elif "submitted" in lowered:
+            note.tone = "info"
+            note.kind = "Submitted"
+        else:
+            note.tone = "neutral"
+            note.kind = "Update"
+
     return render(request, "people/notifications.html", {"items": items, "unread": unread})
 
 @login_required
@@ -331,11 +597,33 @@ def submit_onboarding(request):
                 old_value=Employee.Status.ONBOARDING,
                 new_value=Employee.Status.SUBMITTED,
             )
-
+            
+        try:
+            send_recruiter_submitted_email(
+                get_recruiter_email(),
+                employee.full_name,
+                employee.email,
+            )
+        except Exception as error:
+            logger.exception("Could not send submit email: %s", error)
         messages.success(request, "Onboarding submitted. Your recruiter has been notified.")
         return redirect("home")
 
     return redirect("my_documents")
+
+def all_required_documents_verified(employee):
+    """Return True if every required document type has a verified file for this employee."""
+    # The ids of document types that are required.
+    required_ids = set(
+        DocumentType.objects.filter(is_active=True, is_required=True).values_list("pk", flat=True)
+    )
+    # The ids of document types this employee has a verified file for.
+    verified_ids = set(
+        employee.documents.filter(status=EmployeeDocument.Status.VERIFIED)
+        .values_list("document_type_id", flat=True)
+    )
+    # issubset is True when every required id is also in the verified set.
+    return required_ids.issubset(verified_ids)
 
 @user_passes_test(lambda u: u.is_staff, login_url="home")
 @login_required
@@ -385,10 +673,36 @@ def review_document(request, pk):
                 new_value=doc.status,
             )
 
+               
+        employee = doc.employee
+        if (
+            action == "verify"
+            and employee.status == Employee.Status.SUBMITTED
+            and all_required_documents_verified(employee)
+        ):
+            employee.status = Employee.Status.ACTIVE
+            employee.save(update_fields=["status", "updated_at"])
+            try:
+                send_all_accepted_email(employee.email, employee.full_name)
+            except Exception as error:
+                logger.exception("Could not send all-accepted email: %s", error)
+
+        if action == "reject" and doc.employee.email:
+            try:
+                send_document_rejected_email(
+                    doc.employee.email,
+                    doc.employee.full_name,
+                    doc.document_type.label,
+                    reason,
+                )
+            except Exception as error:
+                logger.exception("Could not send rejection email: %s", error)
         messages.success(request, f"{doc.document_type.label} marked {doc.status.lower()}.")
         return redirect("employee_documents", pk=doc.employee_id)
 
     return render(request, "people/review_document.html", {"doc": doc})
+
+
 @login_required
 def mark_notification_read(request, pk):
     if request.method != "POST":

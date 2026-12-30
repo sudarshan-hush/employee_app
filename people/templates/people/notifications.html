@@ -7,36 +7,39 @@
     <div class="page-head-copy">
         <p class="eyebrow">Inbox</p>
         <h1>Notifications</h1>
-        <p class="lede">Updates about onboarding submissions, document decisions and profile changes.</p>
+        <p class="lede">Onboarding submissions, document decisions and profile updates.</p>
     </div>
     <div class="page-actions">
+        <span class="summary-chip{% if unread %} is-unread{% endif %}">
+            <span class="summary-dot" aria-hidden="true"></span>
+            {% if unread %}<span class="mono">{{ unread }}</span> unread{% else %}All caught up{% endif %}
+        </span>
         {% if unread %}
         <form method="post" action="{% url 'mark_all_notifications_read' %}">
             {% csrf_token %}
-            <button class="btn btn-secondary" type="submit">
+            <button class="btn btn-sm btn-secondary" type="submit">
                 {% include "people/_icons.html" with name="check" only %}
-                Mark all as read
+                Mark all read
             </button>
         </form>
         {% endif %}
     </div>
 </div>
 
-<div class="notification-summary">
-    <span class="summary-chip{% if unread %} is-unread{% endif %}">
-        <span class="summary-dot" aria-hidden="true"></span>
-        {% if unread %}<span class="mono">{{ unread }}</span> unread{% else %}All caught up{% endif %}
-    </span>
-    <span class="muted">{{ items|length }} notification{{ items|length|pluralize }} total</span>
-</div>
-
-<div class="notification-list">
+{% if items %}
+<div class="panel notification-panel">
     {% for note in items %}
-    <article class="notification-item{% if not note.is_read %} is-unread{% endif %}">
-        <span class="note-dot" aria-hidden="true"></span>
+    <article class="notification-item note-tone-{{ note.tone }}{% if not note.is_read %} is-unread{% endif %}">
+        <span class="note-icon" aria-hidden="true">
+            {% if note.tone == "danger" %}{% include "people/_icons.html" with name="alert-triangle" only %}
+            {% elif note.tone == "success" %}{% include "people/_icons.html" with name="check-circle" only %}
+            {% elif note.tone == "info" %}{% include "people/_icons.html" with name="upload" only %}
+            {% else %}{% include "people/_icons.html" with name="info" only %}{% endif %}
+        </span>
         <div class="note-body">
             <p class="note-message">{{ note.message }}</p>
             <p class="note-meta">
+                <span class="note-kind">{{ note.kind }}</span>
                 <span class="mono">{{ note.created_at|date:"d M Y, H:i" }}</span>
                 {% if note.employee %}
                 <span class="dot-sep" aria-hidden="true">·</span>
@@ -51,25 +54,26 @@
         {% if not note.is_read %}
         <form method="post" action="{% url 'mark_notification_read' note.pk %}" class="note-action">
             {% csrf_token %}
-            <button class="btn btn-sm btn-secondary" type="submit">Mark as read</button>
+            <button class="btn btn-sm btn-secondary" type="submit">Mark read</button>
         </form>
         {% else %}
-        <span class="note-check" aria-label="Read">{% include "people/_icons.html" with name="check" only %}</span>
+        <span class="note-check" aria-label="Read" title="Read">{% include "people/_icons.html" with name="check" only %}</span>
         {% endif %}
     </article>
-    {% empty %}
-    <div class="panel">
-        <div class="empty-state">
-            <span class="empty-icon">{% include "people/_icons.html" with name="bell" only %}</span>
-            <h2>No notifications yet</h2>
-            <p>When a document is reviewed or an onboarding is submitted, the update will appear here.</p>
-            {% if user.is_staff %}
-            <a class="btn btn-secondary" href="{% url 'employee_list' %}">Go to employees</a>
-            {% else %}
-            <a class="btn btn-secondary" href="{% url 'my_documents' %}">Go to my documents</a>
-            {% endif %}
-        </div>
-    </div>
     {% endfor %}
 </div>
+{% else %}
+<div class="panel">
+    <div class="empty-state">
+        <span class="empty-icon">{% include "people/_icons.html" with name="bell" only %}</span>
+        <h2>No notifications yet</h2>
+        <p>When a document is reviewed or an onboarding is submitted, the update will appear here.</p>
+        {% if user.is_staff %}
+        <a class="btn btn-secondary" href="{% url 'employee_list' %}">Go to employees</a>
+        {% else %}
+        <a class="btn btn-secondary" href="{% url 'my_documents' %}">Go to my documents</a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
 {% endblock %}

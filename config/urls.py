@@ -3,6 +3,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import path
 
 from people import views
+from people.forms import EmailAuthenticationForm
 
 urlpatterns = [
     # Each path() = (address, what handles it, optional name).
@@ -10,12 +11,16 @@ urlpatterns = [
 
     path(
         "accounts/login/",
-        auth_views.LoginView.as_view(template_name="registration/login.html"),
+        auth_views.LoginView.as_view(
+            template_name="registration/login.html",
+            authentication_form=EmailAuthenticationForm,
+        ),
         name="login",
     ),
 
     path("accounts/logout/", auth_views.LogoutView.as_view(), name="logout"),
 
+    path("health", views.health, name="health"),
     path("", views.home, name="home"),
 
     path("employees/", views.employee_list, name="employee_list"),
@@ -24,6 +29,7 @@ urlpatterns = [
     path("employees/<int:pk>/delete/", views.delete_employee, name="delete_employee"),
     path("documents/", views.my_documents, name="my_documents"),
     path("documents/<int:pk>/", views.download_document, name="download_document"),
+    path("documents/<int:pk>/delete/", views.delete_document, name="delete_document"),
     path("employees/<int:pk>/documents/", views.employee_documents, name="employee_documents"),
     path("notifications/", views.notifications, name="notifications"),
     path("documents/submit/", views.submit_onboarding, name="submit_onboarding"),

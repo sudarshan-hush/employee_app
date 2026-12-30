@@ -99,7 +99,7 @@
                 {% csrf_token %}
                 <div class="field">
                     <label class="field-label" for="reject-reason">Reason for rejection</label>
-                    <textarea id="reject-reason" name="reason" rows="3" maxlength="500" placeholder="e.g. Photo is blurred — upload a clear passport-size photo."></textarea>
+                    <textarea id="reject-reason" name="reason" rows="3" maxlength="500" placeholder="e.g. Photo is blurred — upload a clear passport-size photo." required></textarea>
                     <p class="field-help">Required. The employee sees this reason in their notifications.</p>
                 </div>
                 <button class="btn btn-danger btn-block" type="submit" name="action" value="reject">

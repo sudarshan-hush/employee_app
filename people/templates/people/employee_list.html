@@ -7,7 +7,7 @@
     <div class="page-head-copy">
         <p class="eyebrow">People / Directory</p>
         <h1>Employees</h1>
-        <p class="lede">Search the team, check onboarding progress and review uploaded documents.</p>
+        <p class="lede">Search the team, filter onboarding progress and review uploaded documents.</p>
     </div>
     <div class="page-actions">
         <a class="btn btn-primary" href="{% url 'add_employee' %}">
@@ -17,109 +17,302 @@
     </div>
 </div>
 
-<div class="toolbar">
-    <form method="get" action="{% url 'employee_list' %}" class="search-bar" role="search">
-        <span class="search-icon" aria-hidden="true">{% include "people/_icons.html" with name="search" only %}</span>
-        <input type="text" name="q" value="{{ query }}" placeholder="Search name, email, phone or role" aria-label="Search employees">
-        {% if query %}
-        <a class="search-clear" href="{% url 'employee_list' %}" aria-label="Clear search">
-            {% include "people/_icons.html" with name="x" only %}
-        </a>
-        {% endif %}
-        <button class="btn btn-secondary" type="submit">Search</button>
-    </form>
-    <p class="result-count">
-        {% if query %}
-        <span class="mono">{{ employees|length }}</span> result{{ employees|length|pluralize }} for “{{ query }}”
-        {% else %}
-        <span class="mono">{{ employees|length }}</span> employee{{ employees|length|pluralize }} in the workspace
-        {% endif %}
-    </p>
+<form method="get" action="{% url 'employee_list' %}" class="employee-filters{% if has_filters %} has-filters{% endif %}" role="search" data-employee-filters>
+    <div class="employee-filters-row">
+        <div class="filter-field filter-field-search">
+            <label class="filter-label" for="filter-q">Search</label>
+            <div class="search-bar filter-search">
+                <span class="search-icon" aria-hidden="true">{% include "people/_icons.html" with name="search" only %}</span>
+                <input id="filter-q" type="text" name="q" value="{{ query }}" placeholder="Name, email, phone or role" aria-label="Search employees" autocomplete="off">
+                <a class="search-clear" href="{% url 'employee_list' %}" aria-label="Clear all filters" title="Clear all filters" data-clear-filters>
+                    {% include "people/_icons.html" with name="x" only %}
+                </a>
+            </div>
+        </div>
+
+        <div class="filter-field">
+            <label class="filter-label" for="filter-status">Status</label>
+            <select id="filter-status" class="filter-control" name="status" aria-label="Onboarding status" title="Onboarding status">
+                <option value="">All statuses</option>
+                {% for value, label in statuses %}
+                <option value="{{ value }}"{% if status == value %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label class="filter-label" for="filter-role">Role</label>
+            <select id="filter-role" class="filter-control" name="role" aria-label="Role" title="Role">
+                <option value="">All roles</option>
+                {% for role in roles %}
+                <option value="{{ role.pk }}"{% if role_id == role.pk|stringformat:"s" %} selected{% endif %}>{{ role.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label class="filter-label" for="filter-department">Department</label>
+            <select id="filter-department" class="filter-control" name="department" aria-label="Department" title="Department">
+                <option value="">All departments</option>
+                {% for department in departments %}
+                <option value="{{ department.pk }}"{% if department_id == department.pk|stringformat:"s" %} selected{% endif %}>{{ department.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field filter-field-date">
+            <label class="filter-label" for="filter-from">From</label>
+            <input id="filter-from" class="filter-control" type="date" name="date_from" value="{{ date_from }}" aria-label="Created from date">
+        </div>
+
+        <div class="filter-field filter-field-date">
+            <label class="filter-label" for="filter-to">To</label>
+            <input id="filter-to" class="filter-control" type="date" name="date_to" value="{{ date_to }}" aria-label="Created to date">
+        </div>
+
+        <div class="filter-field filter-field-actions">
+            <span class="filter-label filter-label-ghost" aria-hidden="true">&nbsp;</span>
+            <a class="btn btn-sm btn-secondary filter-clear" href="{% url 'employee_list' %}" data-clear-filters>
+                {% include "people/_icons.html" with name="x" only %}
+                Clear
+            </a>
+        </div>
+        <button class="filter-submit-fallback" type="submit" tabindex="-1" aria-hidden="true">Apply filters</button>
+        <noscript><button class="btn btn-sm btn-secondary" type="submit">Apply</button></noscript>
+    </div>
+</form>
+
+<div id="employee-results" class="employee-results" data-employee-results aria-live="polite">
+    <div class="toolbar list-summary">
+        <p class="result-count">
+            {% if has_filters %}
+            <span class="mono">{{ employees|length }}</span> result{{ employees|length|pluralize }} found
+            {% else %}
+            <span class="mono">{{ employees|length }}</span> employee{{ employees|length|pluralize }} in the workspace
+            {% endif %}
+        </p>
+        <span class="list-sort-hint">Newest first</span>
+    </div>
+
+    <div class="table-wrap">
+        <table class="data-table employee-table">
+            <thead>
+                <tr>
+                    <th scope="col">Employee</th>
+                    <th scope="col">Role</th>
+                    <th scope="col">Department</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Documents</th>
+                    <th scope="col" class="cell-actions">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for emp in employees %}
+                <tr>
+                    <td data-label="Employee">
+                        <div class="person">
+                            <span class="avatar" aria-hidden="true">{{ emp.first_name|slice:":1" }}{{ emp.last_name|slice:":1" }}</span>
+                            <span class="person-copy">
+                                <a class="person-name" href="{% url 'employee_documents' emp.pk %}">{{ emp.full_name }}</a>
+                                <span class="person-meta">{{ emp.email }}</span>
+                                <span class="person-meta person-sub">
+                                    <span class="mono">{{ emp.phone }}</span>
+                                    <span class="dot-sep" aria-hidden="true">·</span>
+                                    Added {{ emp.created_at|date:"d M Y" }}
+                                </span>
+                            </span>
+                        </div>
+                    </td>
+                    <td data-label="Role"><span class="cell-primary">{{ emp.role.name }}</span></td>
+                    <td data-label="Department"><span class="cell-secondary">{{ emp.department.name }}</span></td>
+                    <td data-label="Status">
+                        <span class="status status-{{ emp.status|lower }}">{{ emp.get_status_display }}</span>
+                    </td>
+                    <td data-label="Documents">
+                        <details class="doc-drawer">
+                            <summary class="doc-summary">
+                                {% include "people/_icons.html" with name="file-text" only %}
+                                <span class="doc-count">{{ emp.doc_total }} file{{ emp.doc_total|pluralize }}</span>
+                                {% if emp.doc_rejected %}
+                                <span class="doc-flag doc-flag-danger">{{ emp.doc_rejected }} rejected</span>
+                                {% elif emp.doc_pending %}
+                                <span class="doc-flag doc-flag-pending">{{ emp.doc_pending }} pending</span>
+                                {% endif %}
+                                <span class="doc-chevron" aria-hidden="true">{% include "people/_icons.html" with name="chevron-down" only %}</span>
+                            </summary>
+                            <div class="doc-list">
+                                {% for d in emp.documents.all %}
+                                <div class="doc-row{% if d.status == 'REJECTED' %} is-rejected{% endif %}">
+                                    <div class="doc-row-main">
+                                        <a class="doc-name" href="{% url 'download_document' d.pk %}" target="_blank" rel="noopener">
+                                            {{ d.document_type.label }}{% if d.slot %} <span class="doc-slot">· {% if d.slot.isdigit %}#{{ d.slot }}{% else %}{{ d.slot }}{% endif %}</span>{% endif %}
+                                        </a>
+                                        <span class="doc-file">{{ d.file_name }} · {{ d.size_bytes|filesizeformat }}</span>
+                                        {% if d.status == "REJECTED" and d.rejection_reason %}
+                                        <span class="doc-reason">Rejected: {{ d.rejection_reason }}</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="doc-row-side">
+                                        <span class="status status-doc-{{ d.status|lower }}">{{ d.get_status_display }}</span>
+                                        <span class="doc-row-actions">
+                                            <button type="button" class="doc-review"
+                                                    data-doc-open-preview
+                                                    data-doc-url="{% url 'download_document' d.pk %}"
+                                                    data-doc-review-url="{% url 'review_document' d.pk %}"
+                                                    data-doc-mime="{{ d.mime_type }}"
+                                                    data-doc-name="{{ d.file_name }}"
+                                                    data-doc-title="{{ d.document_type.label }}{% if d.slot %} · {{ d.slot }}{% endif %}"
+                                                    data-doc-meta="{{ d.file_name }} · {{ d.size_bytes|filesizeformat }}"
+                                                    data-doc-status="{{ d.status }}"
+                                                    data-doc-status-label="{{ d.get_status_display }}"
+                                                    data-doc-reason="{{ d.rejection_reason }}"
+                                                    aria-label="View {{ d.document_type.label }} for {{ emp.full_name }}">View</button>
+                                            <button type="button" class="doc-review doc-review-danger"
+                                                    data-doc-open-reject
+                                                    data-doc-review-url="{% url 'review_document' d.pk %}"
+                                                    data-doc-name="{{ d.file_name }}"
+                                                    data-doc-title="{{ d.document_type.label }}{% if d.slot %} · {{ d.slot }}{% endif %}"
+                                                    data-doc-reason="{{ d.rejection_reason }}"
+                                                    aria-label="Reject {{ d.document_type.label }} for {{ emp.full_name }}">Reject</button>
+                                        </span>
+                                    </div>
+                                </div>
+                                {% empty %}
+                                <p class="doc-empty">No documents uploaded yet.</p>
+                                {% endfor %}
+                            </div>
+                        </details>
+                    </td>
+                    <td data-label="Actions" class="cell-actions">
+                        <div class="row-actions">
+                            <a class="btn btn-sm btn-secondary" href="{% url 'employee_documents' emp.pk %}">Documents</a>
+                            <a class="btn btn-sm btn-danger-ghost" href="{% url 'delete_employee' emp.pk %}">Delete</a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr class="empty-row">
+                    <td colspan="6">
+                        <div class="empty-state">
+                            <span class="empty-icon">{% include "people/_icons.html" with name="users" only %}</span>
+                            {% if has_filters %}
+                            <h2>No employees match these filters</h2>
+                            <p>Try a different search term, status, role, department or date range.</p>
+                            <a class="btn btn-secondary" href="{% url 'employee_list' %}" data-clear-filters>Clear filters</a>
+                            {% else %}
+                            <h2>No employees yet</h2>
+                            <p>Create the first employee record to start an onboarding.</p>
+                            <a class="btn btn-primary" href="{% url 'add_employee' %}">Add employee</a>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 </div>
 
-<div class="table-wrap">
-    <table class="data-table employee-table">
-        <thead>
-            <tr>
-                <th scope="col">Employee</th>
-                <th scope="col">Role</th>
-                <th scope="col">Department</th>
-                <th scope="col">Status</th>
-                <th scope="col">Documents</th>
-                <th scope="col" class="cell-actions">Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for emp in employees %}
-            <tr>
-                <td data-label="Employee">
-                    <div class="person">
-                        <span class="avatar" aria-hidden="true">{{ emp.first_name|slice:":1" }}{{ emp.last_name|slice:":1" }}</span>
-                        <span class="person-copy">
-                            <a class="person-name" href="{% url 'employee_documents' emp.pk %}">{{ emp.full_name }}</a>
-                            <span class="person-meta">{{ emp.email }}</span>
-                            <span class="person-meta mono">{{ emp.phone }}</span>
-                        </span>
-                    </div>
-                </td>
-                <td data-label="Role">{{ emp.role.name }}</td>
-                <td data-label="Department">{{ emp.department.name }}</td>
-                <td data-label="Status">
-                    <span class="status status-{{ emp.status|lower }}">{{ emp.get_status_display }}</span>
-                </td>
-                <td data-label="Documents">
-                    <details class="doc-drawer">
-                        <summary class="doc-summary">
-                            <span class="doc-count">{{ emp.documents.count }} file{{ emp.documents.count|pluralize }}</span>
-                            <span class="doc-chevron" aria-hidden="true">{% include "people/_icons.html" with name="chevron-down" only %}</span>
-                        </summary>
-                        <div class="doc-list">
-                            {% for d in emp.documents.all %}
-                            <div class="doc-row">
-                                <div class="doc-row-main">
-                                    <a class="doc-name" href="{% url 'download_document' d.pk %}" target="_blank" rel="noopener">
-                                        {{ d.document_type.label }}{% if d.slot %} · {{ d.slot }}{% endif %}
-                                    </a>
-                                    <span class="doc-file">{{ d.file_name }}</span>
-                                    {% if d.status == "REJECTED" and d.rejection_reason %}
-                                    <span class="doc-reason">Rejected: {{ d.rejection_reason }}</span>
-                                    {% endif %}
-                                </div>
-                                <span class="status status-doc-{{ d.status|lower }}">{{ d.get_status_display }}</span>
-                                <a class="link-inline" href="{% url 'review_document' d.pk %}">Review</a>
-                            </div>
-                            {% empty %}
-                            <p class="doc-empty">No documents uploaded yet.</p>
-                            {% endfor %}
-                        </div>
-                    </details>
-                </td>
-                <td data-label="Actions" class="cell-actions">
-                    <div class="row-actions">
-                        <a class="btn btn-sm btn-secondary" href="{% url 'employee_documents' emp.pk %}">Documents</a>
-                        <a class="btn btn-sm btn-danger-ghost" href="{% url 'delete_employee' emp.pk %}">Delete</a>
-                    </div>
-                </td>
-            </tr>
-            {% empty %}
-            <tr class="empty-row">
-                <td colspan="6">
-                    <div class="empty-state">
-                        <span class="empty-icon">{% include "people/_icons.html" with name="users" only %}</span>
-                        {% if query %}
-                        <h2>No employees match “{{ query }}”</h2>
-                        <p>Try a different name, email, phone number or role.</p>
-                        <a class="btn btn-secondary" href="{% url 'employee_list' %}">Clear search</a>
-                        {% else %}
-                        <h2>No employees yet</h2>
-                        <p>Create the first employee record to start an onboarding.</p>
-                        <a class="btn btn-primary" href="{% url 'add_employee' %}">Add employee</a>
-                        {% endif %}
-                    </div>
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-</div>
+{% include "people/_document_preview_modal.html" %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (function () {
+        var form = document.querySelector("[data-employee-filters]");
+        var results = document.querySelector("[data-employee-results]");
+        if (!form || !results) { return; }
+
+        var searchInput = form.querySelector('input[name="q"]');
+        var timer = null;
+        var controller = null;
+
+        function buildUrl() {
+            var params = new URLSearchParams();
+            var data = new FormData(form);
+            data.forEach(function (value, key) {
+                value = String(value).trim();
+                if (value) { params.append(key, value); }
+            });
+            var query = params.toString();
+            return window.location.pathname + (query ? "?" + query : "");
+        }
+
+        function updateFilterState() {
+            var hasFilters = false;
+            new FormData(form).forEach(function (value) {
+                if (String(value).trim()) { hasFilters = true; }
+            });
+            form.classList.toggle("has-filters", hasFilters);
+        }
+
+        function refreshResults() {
+            var url = buildUrl();
+            if (controller) { controller.abort(); }
+            controller = new AbortController();
+            results.classList.add("is-loading");
+
+            fetch(url, {
+                headers: { "X-Requested-With": "XMLHttpRequest" },
+                signal: controller.signal
+            }).then(function (response) {
+                if (!response.ok) { throw new Error("Filter request failed"); }
+                return response.text();
+            }).then(function (html) {
+                var doc = new DOMParser().parseFromString(html, "text/html");
+                var nextResults = doc.querySelector("[data-employee-results]");
+                if (nextResults) {
+                    results.innerHTML = nextResults.innerHTML;
+                    results.classList.remove("is-loading");
+                    updateFilterState();
+                    window.history.replaceState({}, "", url);
+                }
+            }).catch(function (error) {
+                if (error.name !== "AbortError") {
+                    results.classList.remove("is-loading");
+                    console.error(error);
+                }
+            });
+        }
+
+        function scheduleRefresh(delay) {
+            window.clearTimeout(timer);
+            timer = window.setTimeout(refreshResults, delay);
+        }
+
+        if (searchInput) {
+            searchInput.addEventListener("input", function () {
+                updateFilterState();
+                scheduleRefresh(500);
+            });
+        }
+
+        form.querySelectorAll('select, input[type="date"]').forEach(function (control) {
+            control.addEventListener("change", function () {
+                updateFilterState();
+                scheduleRefresh(0);
+            });
+        });
+
+        form.addEventListener("submit", function (event) {
+            event.preventDefault();
+            updateFilterState();
+            scheduleRefresh(0);
+        });
+
+        document.addEventListener("click", function (event) {
+            var clearControl = event.target.closest("[data-clear-filters]");
+            if (!clearControl) { return; }
+            event.preventDefault();
+            form.querySelectorAll('input[type="text"], input[type="date"]').forEach(function (input) {
+                input.value = "";
+            });
+            form.querySelectorAll("select").forEach(function (select) {
+                select.value = "";
+            });
+            updateFilterState();
+            scheduleRefresh(0);
+        });
+    })();
+</script>
 {% endblock %}

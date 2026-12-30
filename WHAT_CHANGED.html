@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>What changed since c714a16 · Employee Manager — Study Guide</title>
+<style>
+    :root {
+        --bg: #f6f6f7;
+        --surface: #ffffff;
+        --surface-2: #f1f1f3;
+        --line: #e4e4e7;
+        --line-strong: #d4d4d8;
+        --text: #18181b;
+        --muted: #52525b;
+        --subtle: #8e8e96;
+        --accent: #2563eb;
+        --accent-soft: #eff4ff;
+        --accent-line: #c7d7fe;
+        --green: #15803d;
+        --green-soft: #ecfdf3;
+        --amber: #b45309;
+        --amber-soft: #fff8eb;
+        --red: #b91c1c;
+        --red-soft: #fef2f2;
+        --code-bg: #191922;
+        --code-text: #e4e4ef;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 74px; }
+    body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+        font-size: 15px;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+    }
+    code, pre, .mono { font-family: ui-monospace, SFMono-Regular, Consolas, "Cascadia Mono", Menlo, monospace; }
+    code {
+        font-size: 12.5px;
+        background: var(--surface-2);
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        padding: 1px 5px;
+        color: var(--text);
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .topbar {
+        position: sticky; top: 0; z-index: 20;
+        background: rgba(255,255,255,.92);
+        backdrop-filter: blur(6px);
+        border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+        max-width: 1000px; margin: 0 auto; padding: 10px 20px;
+        display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    }
+    .brand { font-weight: 700; font-size: 14px; white-space: nowrap; }
+    .brand span { color: var(--subtle); font-weight: 500; }
+    .topnav { display: flex; gap: 2px; flex-wrap: wrap; margin-left: auto; }
+    .topnav a {
+        font-size: 12px; font-weight: 500; color: var(--muted);
+        padding: 4px 8px; border-radius: 6px;
+    }
+    .topnav a:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
+
+    .wrap { max-width: 1000px; margin: 0 auto; padding: 28px 20px 80px; }
+
+    .hero {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+        padding: 26px 28px; margin-bottom: 22px;
+    }
+    .eyebrow {
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase;
+        color: var(--subtle); margin: 0 0 6px;
+    }
+    h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -.02em; line-height: 1.25; }
+    .lede { margin: 0; color: var(--muted); font-size: 14.5px; max-width: 68ch; }
+    .stat-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+    .stat {
+        border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+        padding: 8px 14px; min-width: 130px;
+    }
+    .stat b { display: block; font-size: 18px; letter-spacing: -.01em; }
+    .stat span { font-family: ui-monospace, Consolas, monospace; font-size: 10px; text-transform: uppercase; letter-spacing: .07em; color: var(--subtle); }
+
+    .answer {
+        background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: 14px;
+        padding: 20px 24px; margin: 0 0 22px;
+    }
+    .answer h2 { margin: 0 0 10px; font-size: 16px; }
+    .answer p { margin: 0 0 10px; }
+    .answer p:last-child { margin: 0; }
+    .answer .say {
+        display: block; border-left: 3px solid var(--accent);
+        padding: 4px 0 4px 14px; font-size: 15px; color: var(--text);
+        font-style: normal;
+    }
+
+    section.card {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+        padding: 22px 24px; margin-bottom: 16px;
+    }
+    .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+    .sec-num {
+        font-family: ui-monospace, Consolas, monospace; font-size: 11px; font-weight: 600;
+        color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-line);
+        padding: 2px 8px; border-radius: 999px;
+    }
+    h2.sec-title { margin: 0; font-size: 19px; letter-spacing: -.015em; }
+    .sec-tag { font-size: 12px; color: var(--subtle); }
+    h3 { font-size: 13px; margin: 18px 0 6px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+    section.card p { color: var(--text); max-width: 80ch; }
+    section.card p, section.card li { font-size: 14px; }
+    ul.tight { margin: 6px 0; padding-left: 20px; }
+    ul.tight li { margin: 4px 0; }
+
+    pre {
+        background: var(--code-bg); color: var(--code-text);
+        border-radius: 10px; padding: 13px 16px; overflow-x: auto;
+        font-size: 12px; line-height: 1.55; margin: 8px 0 4px;
+        border: 1px solid #2a2a38;
+    }
+    pre code { background: none; border: 0; padding: 0; color: inherit; font-size: 12px; }
+    .cm { color: #7c7c90; }
+    .kw { color: #7aa2f7; }
+    .st { color: #9ecbff; }
+    .fn { color: #bb9af7; }
+
+    .callout {
+        border-radius: 10px; padding: 10px 14px; margin: 10px 0;
+        font-size: 13.5px; border: 1px solid;
+    }
+    .callout b { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+    .why { background: var(--amber-soft); border-color: #f3e3c2; color: #7c4a03; }
+    .why b { color: var(--amber); }
+    .sound { background: var(--green-soft); border-color: #c9ecd6; color: #14532d; }
+    .sound b { color: var(--green); }
+
+    .flow { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+    .step {
+        flex: 1 1 150px; min-width: 140px;
+        background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px;
+        padding: 9px 12px; position: relative;
+    }
+    .step .n {
+        font-family: ui-monospace, Consolas, monospace; font-size: 9.5px; font-weight: 700;
+        color: var(--subtle); display: block; margin-bottom: 3px;
+    }
+    .step b { display: block; font-size: 12.5px; margin-bottom: 2px; }
+    .step span { font-size: 11.5px; color: var(--muted); display: block; }
+    .step::after {
+        content: "→"; position: absolute; right: -13px; top: 50%; transform: translateY(-50%);
+        color: var(--subtle); font-weight: 700; z-index: 2;
+    }
+    .step:last-child::after { content: none; }
+
+    table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+    th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+    th { background: var(--surface-2); font-family: ui-monospace, Consolas, monospace; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+    td.mono { white-space: nowrap; font-size: 11.5px; }
+    tr.new td:first-child { color: var(--green); }
+
+    details {
+        border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+        margin: 8px 0; padding: 0;
+    }
+    summary {
+        cursor: pointer; padding: 11px 14px; font-weight: 600; font-size: 13.5px;
+        list-style: none; display: flex; gap: 10px; align-items: baseline;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::before { content: "Q"; font-family: ui-monospace, Consolas, monospace; color: var(--accent); font-size: 11px; font-weight: 700; }
+    details[open] summary { border-bottom: 1px solid var(--line); }
+    details .a { padding: 10px 14px 12px; color: var(--muted); font-size: 13.5px; }
+    details .a b { color: var(--text); }
+
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
+    .mini {
+        border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2);
+        padding: 10px 12px;
+    }
+    .mini b { display: block; font-size: 12.5px; margin-bottom: 2px; }
+    .mini span { font-size: 12px; color: var(--muted); }
+
+    .pill { display: inline-block; font-family: ui-monospace, Consolas, monospace; font-size: 10px;
+        border: 1px solid var(--line-strong); border-radius: 999px; padding: 1px 8px; margin-left: 8px;
+        color: var(--muted); vertical-align: middle; }
+    .pill-green { border-color: #b6e2c6; background: var(--green-soft); color: var(--green); }
+    .pill-amber { border-color: #f0dcae; background: var(--amber-soft); color: var(--amber); }
+    .pill-red { border-color: #f3c1c1; background: var(--red-soft); color: var(--red); }
+
+    footer { text-align: center; color: var(--subtle); font-size: 12px; margin-top: 30px; }
+
+    @media (max-width: 720px) {
+        .step { flex-basis: 100%; }
+        .step::after { content: none; }
+        .hero { padding: 18px; }
+        section.card { padding: 16px; }
+        td.mono { white-space: normal; }
+    }
+    @media print {
+        .topbar { display: none; }
+        body { background: #fff; }
+        section.card, .hero, .answer { break-inside: avoid; border-color: #ccc; }
+        details { display: block; }
+        details .a { display: block !important; }
+    }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+    <div class="topbar-inner">
+        <div class="brand">Employee Manager <span>· study guide</span></div>
+        <nav class="topnav">
+            <a href="#answer">Answer</a>
+            <a href="#map">Big picture</a>
+            <a href="#s1">Emails</a>
+            <a href="#s3">Search</a>
+            <a href="#s4">Tabs</a>
+            <a href="#s5">Upload</a>
+            <a href="#s6">Delete</a>
+            <a href="#s7">Review modal</a>
+            <a href="#s9">CSS</a>
+            <a href="#files">Files</a>
+            <a href="#quiz">Quiz</a>
+        </nav>
+    </div>
+</div>
+
+<div class="wrap">
+
+<!-- ================= HERO ================= -->
+<div class="hero">
+    <p class="eyebrow">Uncommitted work · after commit c714a16 “update gitignore” · 29 Dec 2026</p>
+    <h1>Everything that changed, explained from zero</h1>
+    <p class="lede">This page is a guided tour of the current uncommitted work: what was built, why each piece exists, how it works under the hood, and how to talk about it when someone asks <em>“what has changed since the last commit?”</em></p>
+    <div class="stat-row">
+        <div class="stat"><b>12</b><span>files modified</span></div>
+        <div class="stat"><b>2</b><span>new code files</span></div>
+        <div class="stat"><b>+3,366</b><span>lines added</span></div>
+        <div class="stat"><b>−308</b><span>lines removed</span></div>
+        <div class="stat"><b>~2,380</b><span>of added lines are CSS</span></div>
+    </div>
+</div>
+
+<!-- ================= THE ANSWER ================= -->
+<div class="answer" id="answer">
+    <h2>The 30-second answer — memorize this</h2>
+    <p class="say">“Since the last commit I completed two big workstreams. <b>Backend:</b> the app now sends real transactional email through Brevo via Anymail — account creation with a temporary password, onboarding submitted, document rejected, and all-documents-accepted notifications — wrapped in try/except so an email outage never breaks a request. Login switched from username to work email. I also added per-status document filtering, a file-deletion endpoint with owner scoping and audit logging, a <code>/health</code> endpoint, and directory annotations so pending/rejected counts come from one query.”</p>
+    <p class="say">“<b>Frontend:</b> every screen was redesigned on the existing design system — My documents became a checklist grid with segmented status tabs and one-click OS-file-picker uploads, the employee directory got a live debounced search and a document popover, and document review moved into native preview dialogs where the recruiter can Verify or Reject with a required reason. All of it is plain Django templates, one CSS file with theme tokens, and vanilla JS — no build step.”</p>
+</div>
+
+<!-- ================= BIG PICTURE ================= -->
+<section class="card" id="map">
+    <div class="sec-head"><h2 class="sec-title">How this app is built — 60-second architecture</h2></div>
+    <p>Everything below lives inside this structure. When you explain a change, place it in one of these layers:</p>
+    <div class="flow">
+        <div class="step"><span class="n">1 · URL</span><b>config/urls.py</b><span>maps a path like <code>/documents/5/delete/</code> to a view function</span></div>
+        <div class="step"><span class="n">2 · VIEW</span><b>people/views.py</b><span>checks auth, talks to models, adds context (lists, counts), redirects</span></div>
+        <div class="step"><span class="n">3 · MODEL</span><b>people/models.py</b><span>Employee · EmployeeDocument · DocumentType · Notification · AuditLog</span></div>
+        <div class="step"><span class="n">4 · TEMPLATE</span><b>templates/people/*.html</b><span>renders HTML using the context; extends <code>base.html</code></span></div>
+        <div class="step"><span class="n">5 · STYLE+JS</span><b>style.css + inline JS</b><span>one stylesheet, small vanilla-JS hooks via <code>data-*</code> attributes</span></div>
+    </div>
+    <div class="grid2" style="margin-top:10px">
+        <div class="mini"><b>EmployeeDocument</b><span>the uploaded file row: <code>file_name</code>, <code>slot</code> (auto number for multi-file types), <code>status</code> = <span class="pill pill-amber">PENDING</span><span class="pill pill-green">VERIFIED</span><span class="pill pill-red">REJECTED</span>, <code>rejection_reason</code></span></div>
+        <div class="mini"><b>AuditLog</b><span>append-only trail: who did what to which employee and when. Account creation and file deletions are written here.</span></div>
+        <div class="mini"><b>Notification</b><span>in-app messages shown in the bell + notifications page, derived tone (Rejected / Verified / Submitted).</span></div>
+        <div class="mini"><b>base.html</b><span>the shell every page extends: header, nav, theme picker (3 themes), toast stack, footer. Toasts never auto-dismiss.</span></div>
+    </div>
+    <div class="callout why"><b>Why this matters for the test</b>
+    All changes stay inside this architecture — no new framework, no database migrations of existing tables, no build tooling. If asked “did you change the stack?” the answer is <b>no, we deepened it</b>.</div>
+</section>
+
+<!-- ================= 01 EMAILS ================= -->
+<section class="card" id="s1">
+    <div class="sec-head"><span class="sec-num">01</span><h2 class="sec-title">Real email delivery</h2><span class="sec-tag">new file people/emails.py · settings.py · views.py</span></div>
+    <h3>What changed</h3>
+    <ul class="tight">
+        <li><b>Before:</b> emails printed to the dev console (<code>django.core.mail.backends.console</code>) — nothing was ever actually sent.</li>
+        <li><b>Now:</b> a new module <code>people/emails.py</code> sends through <b>Brevo</b> (an email API service) using the <b>Anymail</b> Django package.</li>
+        <li>Four moments in the app now send mail: <b>account created</b> (to the new employee with a temporary password, plus a copy notice to the recruiter), <b>onboarding submitted</b> (recruiter), <b>document rejected</b> (employee, with the reason), <b>all documents accepted</b> (employee).</li>
+    </ul>
+    <h3>How it works</h3>
+    <pre><code><span class="cm"># config/settings.py</span>
+INSTALLED_APPS = [ ...,
+    <span class="st">"anymail"</span>,   <span class="cm"># third-party email integration</span>
+]
+ANYMAIL = { <span class="st">"BREVO_API_KEY"</span>: os.environ.get(<span class="st">"BREVO_API_KEY"</span>) }
+EMAIL_BACKEND = <span class="st">"anymail.backends.brevo.EmailBackend"</span>   <span class="cm"># was: console</span>
+DEFAULT_FROM_EMAIL = f<span class="st">"Supai HR Team <{os.environ.get('BREVO_FROM_EMAIL')}>"</span></code></pre>
+    <pre><code><span class="cm"># people/views.py — every send is failure-proof</span>
+try:
+    send_account_created_email(employee.email, employee.full_name, temp_password, ...)
+except Exception as error:
+    logger.exception(<span class="st">"Could not send account email: %s"</span>, error)
+<span class="cm"># the request continues normally either way —</span>
+<span class="cm"># a Brevo outage can never block account creation</span></code></pre>
+    <div class="callout sound"><b>Interview soundbite</b>
+    “Email is now a real integration behind environment variables — the API key never lives in code. And every send is wrapped in try/except with logging, so email is treated as best-effort: the core transaction always succeeds.”</div>
+    <div class="callout why"><b>Security detail worth knowing</b>
+    The temporary password appears only in the email to the employee and in the <b>AuditLog</b> — it is never shown in the employee directory UI. The user is forced to change it on first login (<code>must_change_password</code>).</div>
+</section>
+
+<!-- ================= 02 EMAIL LOGIN ================= -->
+<section class="card" id="s2">
+    <div class="sec-head"><span class="sec-num">02</span><h2 class="sec-title">Log in with email, not username</h2><span class="sec-tag">people/forms.py · config/urls.py</span></div>
+    <h3>What changed</h3>
+    <ul class="tight">
+        <li>New <code>EmailAuthenticationForm</code> extends Django’s built-in <code>AuthenticationForm</code>.</li>
+        <li>The login page now asks for “Work email”, validates it as an email field, and normalizes input before checking.</li>
+    </ul>
+    <h3>How it works</h3>
+    <pre><code><span class="kw">class</span> <span class="fn">EmailAuthenticationForm</span>(AuthenticationForm):
+    username = forms.EmailField(label=<span class="st">"Work email"</span>,
+        widget=forms.EmailInput(attrs={<span class="st">"autofocus"</span>: True, <span class="st">"autocomplete"</span>: <span class="st">"email"</span>}))
+
+    <span class="kw">def</span> <span class="fn">clean_username</span>(self):
+        <span class="kw">return</span> self.cleaned_data[<span class="st">"username"</span>].strip().lower()  <span class="cm"># no case bugs</span></code></pre>
+    <pre><code><span class="cm"># config/urls.py — plug it into the stock LoginView</span>
+path(<span class="st">"accounts/login/"</span>, auth_views.LoginView.as_view(
+    template_name=<span class="st">"registration/login.html"</span>,
+    authentication_form=EmailAuthenticationForm), name=<span class="st">"login"</span>)</code></pre>
+    <p><b>Also in forms.py:</b> <code>DocumentUploadForm</code> was simplified — the old manual “which one is this?” slot field is gone because slot numbers are now assigned automatically (see 05).</p>
+</section>
+
+<!-- ================= 03 DIRECTORY ================= -->
+<section class="card" id="s3">
+    <div class="sec-head"><span class="sec-num">03</span><h2 class="sec-title">Employee directory: live search + document popover</h2><span class="sec-tag">employee_list.html · views.py</span></div>
+    <h3>What changed</h3>
+    <ul class="tight">
+        <li>A compact filter toolbar: text search, status select, date filters, and a Clear button.</li>
+        <li>Typing filters the table <b>without a full page reload</b>; the URL stays shareable (<code>?q=Ananya&status=ONBOARDING</code>).</li>
+        <li>Each row shows document summary chips (total / pending / rejected), and a click opens a <b>popover drawer</b> listing that employee’s files — rejected rows highlighted in red with the reason.</li>
+    </ul>
+    <h3>How the live search works (frontend)</h3>
+    <pre><code><span class="cm">// 500 ms debounce: restart the timer on every keystroke</span>
+searchInput.addEventListener(<span class="st">"input"</span>, () => scheduleRefresh(500));
+
+<span class="cm">// when the user pauses, fetch the filtered URL in the background</span>
+controller = <span class="kw">new</span> AbortController();          <span class="cm">// cancels the previous in-flight request</span>
+fetch(url, { headers: {<span class="st">"X-Requested-With"</span>: <span class="st">"XMLHttpRequest"</span>}, signal: controller.signal })
+  .then(r => r.text())
+  .then(html => {
+      <span class="cm">// parse the returned page, swap ONLY the results region</span>
+      <span class="kw">var</span> next = <span class="kw">new</span> DOMParser().parseFromString(html, <span class="st">"text/html"</span>);
+      results.innerHTML = next.querySelector(<span class="st">"[data-employee-results]"</span>).innerHTML;
+      window.history.replaceState({}, <span class="st">""</span>, url);   <span class="cm">// URL matches what you see</span>
+  })</code></pre>
+    <h3>How the counts work (backend)</h3>
+    <pre><code><span class="cm"># one query, three aggregates — no N+1 loop in the template</span>
+employees = Employee.objects.select_related(<span class="st">"user"</span>, <span class="st">"role"</span>, <span class="st">"department"</span>).annotate(
+    doc_total=Count(<span class="st">"documents"</span>, distinct=True),
+    doc_pending=Count(<span class="st">"documents"</span>, filter=Q(documents__status=EmployeeDocument.Status.PENDING), distinct=True),
+    doc_rejected=Count(<span class="st">"documents"</span>, filter=Q(documents__status=EmployeeDocument.Status.REJECTED), distinct=True),
+)</code></pre>
+    <div class="callout sound"><b>Interview soundbite</b>
+    “Search is debounced at 500 ms and uses fetch + DOMParser to swap just the table region — the page never blinks, the abort controller kills stale requests, and replaceState keeps the URL shareable. On the server, the pending/rejected chips are queryset annotations, so it’s one SQL query for the whole directory.”</div>
+</section>
+
+<!-- ================= 04 STATUS TABS ================= -->
+<section class="card" id="s4">
+    <div class="sec-head"><span class="sec-num">04</span><h2 class="sec-title">Status tabs: All / Pending review / Verified / Rejected</h2><span class="sec-tag">my_documents.html · employee_documents.html · views.py</span></div>
+    <h3>What changed</h3>
+    <ul class="tight">
+        <li>Both the employee’s My-documents page and the recruiter’s per-employee page now have a segmented control that filters documents by review status, with live counts and a “Clear filter” link.</li>
+        <li>The filter is server-side via the <code>?status=</code> query parameter — so filtered views are linkable, bookmarkable, and back-button friendly.</li>
+    </ul>
+    <h3>How it works</h3>
+    <pre><code><span class="cm"># views.py — same pattern on both pages</span>
+active_status = request.GET.get(<span class="st">"status"</span>, <span class="st">"all"</span>).strip().lower()
+<span class="kw">if</span> active_status <span class="kw">not in</span> {<span class="st">"all"</span>, <span class="st">"pending"</span>, <span class="st">"verified"</span>, <span class="st">"rejected"</span>}:
+    active_status = <span class="st">"all"</span>                          <span class="cm"># invalid input falls back safely</span>
+
+status_tabs = [
+    {<span class="st">"key"</span>: <span class="st">"all"</span>,      <span class="st">"label"</span>: <span class="st">"All"</span>,           <span class="st">"count"</span>: status_counts[<span class="st">"all"</span>]},
+    {<span class="st">"key"</span>: <span class="st">"pending"</span>,  <span class="st">"label"</span>: <span class="st">"Pending review"</span>, <span class="st">"count"</span>: status_counts[<span class="st">"pending"</span>]},
+    ...,
+]
+docs = all_docs <span class="kw">if</span> active_status == <span class="st">"all"</span> <span class="kw">else</span> [d <span class="kw">for</span> d <span class="kw">in</span> all_docs <span class="kw">if</span> d.status.lower() == active_status]</code></pre>
+    <div class="callout why"><b>Why it matters</b>
+    Counts are always computed over <b>all</b> documents, so the progress text “x of y required documents uploaded” stays stable when you filter — the filter narrows what you see, never redefines the totals. That rule is covered by automated tests.</div>
+</section>
+
+<!-- ================= 05 UPLOAD ================= -->
+<section class="card" id="s5">
+    <div class="sec-head"><span class="sec-num">05</span><h2 class="sec-title">One-click uploads + automatic numbering</h2><span class="sec-tag">my_documents.html · views.py · forms.py</span></div>
+    <h3>What changed</h3>
+    <ul class="tight">
+        <li><b>Before:</b> clicking Upload opened a small inline form with a file field and Upload/Cancel buttons — three clicks to upload anything.</li>
+        <li><b>Now:</b> clicking <b>Upload / Add file / Replace</b> opens the operating system’s file picker immediately. Choosing a file submits it; canceling the picker does nothing. The button shows “Uploading…” while it posts.</li>
+        <li>Multi-file types (e.g. marksheet “one per semester”) get <b>automatic slot numbers</b> — #1, #2, #3 — instead of asking the user to type which one it is.</li>
+    </ul>
+    <h3>How it works</h3>
+    <pre><code><span class="cm"><!-- the form is always hidden; the button is the only visible affordance --></span>
+<button type=<span class="st">"button"</span> data-upload-trigger=<span class="st">"upload-form-3"</span>>Replace</button>
+<form method=<span class="st">"post"</span> enctype=<span class="st">"multipart/form-data"</span> id=<span class="st">"upload-form-3"</span> hidden>
+    {% csrf_token %}
+    <input type=<span class="st">"hidden"</span> name=<span class="st">"document_type"</span> value=<span class="st">"3"</span>>
+    <input type=<span class="st">"file"</span> name=<span class="st">"file"</span> accept=<span class="st">".pdf,.jpg,.jpeg,.png"</span> required>
+</form>
+
+<span class="cm">// the glue: button opens the picker, the change event submits</span>
+button.addEventListener(<span class="st">"click"</span>, () => fileInput.click());
+fileInput.addEventListener(<span class="st">"change"</span>, () => { button.textContent = <span class="st">"Uploading…"</span>; form.submit(); });</code></pre>
+    <pre><code><span class="cm"># views.py — automatic slot numbering</span>
+<span class="kw">if</span> doc_type.allow_multiple:
+    numbers = [int(s) <span class="kw">for</span> s <span class="kw">in</span> existing_slots <span class="kw">if</span> s.isdigit()]
+    slot = str(max(numbers, default=0) + 1)   <span class="cm"># next free number, gap handled</span>
+<span class="kw">else</span>:
+    slot = <span class="st">""</span>                                <span class="cm"># single-file types never use slots</span>
+
+<span class="cm"># update_or_create ⇒ re-uploading replaces the old file</span>
+<span class="cm"># and always resets status to PENDING for re-review</span></code></pre>
+    <div class="flow">
+        <div class="step"><span class="n">EMPLOYEE</span><b>Click Replace</b><span>OS file picker opens instantly</span></div>
+        <div class="step"><span class="n">JS</span><b>choose file</b><span>change event auto-submits the hidden form</span></div>
+        <div class="step"><span class="n">DJANGO</span><b>validate</b><span>type/size checked; CSRF token required</span></div>
+        <div class="step"><span class="n">DB</span><b>replace or insert</b><span>status → PENDING, audit row written</span></div>
+        <div class="step"><span class="n">UI</span><b>reload + toast</b><span>“Aadhaar card uploaded.”</span></div>
+    </div>
+    <div class="callout why"><b>Why the old form is gone</b>
+    Every intermediate screen between “I want to upload” and “the file is uploading” was friction. The native picker is the only step users actually need.</div>
+</section>
+
+<!-- ================= 06 DELETE ================= -->
+<section class="card" id="s6">
+    <div class="sec-head"><span class="sec-num">06</span><h2 class="sec-title">Employees can remove uploaded files</h2><span class="sec-tag">new view delete_document · new URL · my_documents.html</span></div>
+    <h3>What changed</h3>
+    <ul class="tight">
+        <li>Every uploaded file row has a trash button → a confirm dialog → the file is permanently deleted.</li>
+        <li>Deleting the last file of a type flips its checklist card back to “Not uploaded”, and the progress bar recalculates.</li>
+        <li>Multi-file slots <b>renumber gaplessly</b>: delete #2 of three and the rest become #1 and #2.</li>
+    </ul>
+    <h3>How it works — the four guards</h3>
+    <pre><code>@login_required                      <span class="cm"># 1. must be signed in</span>
+@require_POST                       <span class="cm"># 2. GET on this URL is a 405 — no delete-by-link</span>
+<span class="kw">def</span> <span class="fn">delete_document</span>(request, pk):
+    employee = getattr(request.user, <span class="st">"employee"</span>, <span class="kw">None</span>)
+    <span class="kw">if</span> employee <span class="kw">is</span> <span class="kw">None</span>: <span class="kw">return</span> redirect(<span class="st">"home"</span>)
+    <span class="cm"># 3. owner-scoped: another employee’s pk → 404, never a leak</span>
+    doc = get_object_or_404(EmployeeDocument, pk=pk, employee=employee)
+    <span class="kw">with</span> transaction.atomic():
+        AuditLog.objects.create(..., action=AuditLog.Action.DELETE,
+                                field=doc_type.code, old_value=file_name)   <span class="cm"># 4. trail</span>
+        doc.delete()
+        <span class="cm"># renumber remaining files 1..n (kept gapless)</span>
+    messages.success(request, f<span class="st">"{file_name} was removed."</span>)
+    <span class="kw">return</span> redirect(<span class="st">"my_documents"</span>)</code></pre>
+    <div class="callout why"><b>Design decision to defend</b>
+    <b>Recruiters cannot delete</b> — they review and reject instead, so the file and its history stay visible to both sides. Deletion is an employee’s right over their own upload only. All five permission behaviors are covered by automated tests (anonymous → login page, GET → 405, recruiter → bounced home, foreign pk → 404, owner → deleted + logged).</div>
+</section>
+
+<!-- ================= 07 REVIEW MODAL ================= -->
+<section class="card" id="s7">
+    <div class="sec-head"><span class="sec-num">07</span><h2 class="sec-title">In-place document review: View → Verify / Reject</h2><span class="sec-tag">new shared partial _document_preview_modal.html · employee_list.html · employee_documents.html</span></div>
+    <h3>What changed</h3>
+    <ul class="tight">
+        <li><b>Before:</b> reviewing meant leaving the page for a separate review screen.</li>
+        <li><b>Now:</b> every document row (and every drawer row) has <b>View</b> and <b>Reject</b> buttons. View opens a preview dialog with the file rendered inside it — PDFs in an <code><iframe></code>, images in an <code><img></code> — plus <b>Verify</b> and <b>Reject</b> actions. Reject opens a second dialog that <b>requires a reason</b>.</li>
+        <li>One partial is shared by both recruiter pages, so the workflow can’t drift apart.</li>
+    </ul>
+    <h3>How it works</h3>
+    <pre><code><span class="cm"><!-- each row carries its data on the button; no JS state, no extra fetches --></span>
+<button data-doc-open-preview
+    data-doc-url=<span class="st">"{% url 'download_document' d.pk %}"</span>
+    data-doc-review-url=<span class="st">"{% url 'review_document' d.pk %}"</span>
+    data-doc-mime=<span class="st">"{{ d.mime_type }}"</span> data-doc-title=<span class="st">"..."</span>>View</button>
+
+<span class="cm">// the dialog JS reads those attributes and builds the preview</span>
+<span class="kw">if</span> (doc.mime === <span class="st">"application/pdf"</span>)      → <iframe src=url>
+<span class="kw">else if</span> (doc.mime.indexOf(<span class="st">"image/"</span>) === 0) → <img src=url>
+<span class="kw">else</span>                                      → “open in new tab” fallback card</code></pre>
+    <pre><code><span class="cm"># the dialogs submit to the SAME endpoint that the old review page used —</span>
+<span class="cm"># POST /documents/<pk>/review/  with action=verify  or  action=reject + reason</span>
+<span class="cm"># verify form (posts immediately)</span>
+<form method=<span class="st">"post"</span> data-doc-verify-form>
+    {% csrf_token %} <button name=<span class="st">"action"</span> value=<span class="st">"verify"</span>>Verify document</button></form>
+<span class="cm"># reject dialog (second <dialog>), reason textarea has the `required` attribute</span>
+<textarea name=<span class="st">"reason"</span> maxlength=<span class="st">"500"</span> <span class="kw">required</span>></textarea></code></pre>
+    <div class="flow">
+        <div class="step"><span class="n">RECRUITER</span><b>View</b><span>preview dialog opens: PDF or image inline</span></div>
+        <div class="step"><span class="n">DECISION</span><b>Verify</b><span>POST action=verify → redirect + toast</span></div>
+        <div class="step"><span class="n">OR</span><b>Reject</b><span>reason dialog opens, textarea required</span></div>
+        <div class="step"><span class="n">SERVER</span><b>review_document()</b><span>sets status, emails the employee, logs audit, notifies</span></div>
+        <div class="step"><span class="n">EMPLOYEE SEES</span><b>red row + reason</b><span>on My documents + notification</span></div>
+    </div>
+    <div class="callout why"><b>Two details examiners love</b>
+    ① The file endpoint sends <code>X-Frame-Options: SAMEORIGIN</code> (via Django’s <code>@xframe_options_sameorigin</code>) so the PDF iframe works while clickjacking protection stays on. ② The backend contract didn’t change — the modal is a UI layer over the existing <code>review_document</code> POST endpoint, so no migration and no new security surface.</div>
+</section>
+
+<!-- ================= 08 NOTIFICATIONS ================= -->
+<section class="card" id="s8">
+    <div class="sec-head"><span class="sec-num">08</span><h2 class="sec-title">Notifications became a real inbox</h2><span class="sec-tag">notifications.html</span></div>
+    <ul class="tight">
+        <li>Compact list with unread rows highlighted, tone icons and labels (Rejected <span class="pill pill-red">red</span> · Verified <span class="pill pill-green">green</span> · Submitted <span class="pill pill-amber">blue</span>), a per-row “Mark read”, a header summary chip, and “Mark all read”.</li>
+        <li>Tone is <b>derived in the view</b> from the message text — notifications store plain strings, so the view lowercases and matches keywords; the model stays untouched.</li>
+    </ul>
+    <pre><code><span class="kw">if</span> <span class="st">"rejected"</span> <span class="kw">in</span> lowered:      note.tone = <span class="st">"danger"</span>;  note.kind = <span class="st">"Rejected"</span>
+<span class="kw">elif</span> <span class="st">"verified"</span> <span class="kw">in</span> lowered:      note.tone = <span class="st">"success"</span>; note.kind = <span class="st">"Verified"</span>
+<span class="kw">elif</span> <span class="st">"submitted"</span> <span class="kw">in</span> lowered:    note.tone = <span class="st">"info"</span>;    note.kind = <span class="st">"Submitted"</span></code></pre>
+</section>
+
+<!-- ================= 09 CSS ARCHITECTURE ================= -->
+<section class="card" id="s9">
+    <div class="sec-head"><span class="sec-num">09</span><h2 class="sec-title">The redesign method: tokens + a polish layer, no build step</h2><span class="sec-tag">style.css (+~2,380 lines) · base.html · _icons.html</span></div>
+    <h3>What changed</h3>
+    <ul class="tight">
+        <li><code>style.css</code> kept its base layer and gained an appended <b>polish layer</b> — component styles grouped under section comments (employee toolbar, doc tabs, checklist grid, dialogs, drawer…).</li>
+        <li>New tokens (e.g. <code>--shadow-xs/sm/pop</code>, brand-panel colors) were added to <b>all three themes</b> so every new component works in Mono / Warm / Ink automatically. Themes are <code>data-theme="a|b|c"</code> on <code><html></code>; components only ever reference tokens, never hex values.</li>
+        <li><code>base.html</code> got a cache-busting version on the stylesheet link (<code>style.css?v=20261229</code>) so browsers pick up the redesign instead of serving the old cached file.</li>
+        <li>Icons are inline SVG from one partial (<code>_icons.html</code>, lucide-style) — no icon font, no emoji in the UI, fonts are self-hosted IBM Plex Sans/Mono.</li>
+    </ul>
+    <h3>Rules the redesign follows (worth quoting)</h3>
+    <div class="grid2">
+        <div class="mini"><b>Density over decoration</b><span>compact paddings, 10.5–15px type scale, 1px borders + subtle shadows, color only for meaning</span></div>
+        <div class="mini"><b>Responsive contract</b><span>zero horizontal overflow tested at 1440 → 1024 → 761 → 390px; tables collapse into labelled cards below 760px</span></div>
+        <div class="mini"><b>Native platform features</b><span>native <code><dialog></code> modals (Escape, focus, backdrop), native file picker, native details — minimal JS</span></div>
+        <div class="mini"><b>Accessibility kept</b><span>focus-visible outlines, aria-current/expanded/labels, scroll-lock while dialogs are open, reduced-motion support</span></div>
+        <div class="mini"><b>Vanilla JS only</b><span>small inline scripts wired through data-* attributes — no framework, no bundler, no npm</span></div>
+        <div class="mini"><b>Validated with automation</b><span>58-check Playwright regression across pages, themes and viewports; Django checks and tests green</span></div>
+    </div>
+</section>
+
+<!-- ================= 10 OPS ================= -->
+<section class="card" id="s10">
+    <div class="sec-head"><span class="sec-num">10</span><h2 class="sec-title">Small but memorable: health check + hardening</h2><span class="sec-tag">urls.py · review_document.html · requirements.txt</span></div>
+    <ul class="tight">
+        <li><code>GET /health</code> → <code>200 OK</code>: a cheap uptime probe for monitoring/load balancers, no auth required.</li>
+        <li>Rejection reason is now <code>required</code> on the standalone review page too — the browser blocks an empty reason before anything is sent.</li>
+        <li><code>requirements.txt</code> gained the new runtime deps (Anymail and friends) so the environment is reproducible.</li>
+        <li>Downloads send <code>Content-Disposition: inline</code> so files open in the browser instead of force-downloading.</li>
+    </ul>
+</section>
+
+<!-- ================= FILES TABLE ================= -->
+<section class="card" id="files">
+    <div class="sec-head"><h2 class="sec-title">File-by-file cheat sheet</h2><span class="sec-tag">what to say for each path</span></div>
+    <table>
+        <tr><th>File</th><th>Change</th><th>One-line reason</th></tr>
+        <tr class="new"><td class="mono">people/emails.py</td><td><b>NEW</b> — six email helpers via Anymail/Brevo</td><td>Real email delivery instead of console output</td></tr>
+        <tr class="new"><td class="mono">people/templates/.../_document_preview_modal.html</td><td><b>NEW</b> — shared preview + reject dialogs</td><td>Review without leaving the page, identical on both screens</td></tr>
+        <tr class="new"><td class="mono">UI_DESIGN_HANDOFF_PROMPT.md</td><td><b>NEW</b> — design-system handoff doc</td><td>Captures taste/process so future work stays consistent</td></tr>
+        <tr><td class="mono">config/settings.py</td><td>Anymail app + Brevo backend, env-based config</td><td>Keys stay in the environment, not in code</td></tr>
+        <tr><td class="mono">config/urls.py</td><td>Email login form, /health, delete route</td><td>New entry points for new capabilities</td></tr>
+        <tr><td class="mono">people/forms.py</td><td>EmailAuthenticationForm; upload form drops manual slot</td><td>Email identity; slots are automatic now</td></tr>
+        <tr><td class="mono">people/views.py</td><td>Emails, annotations, status tabs, delete_document, health</td><td>The functional core of everything above</td></tr>
+        <tr><td class="mono">people/templates/base.html</td><td>Cache-busting version on the stylesheet link</td><td>Users get the new CSS immediately</td></tr>
+        <tr><td class="mono">templates/.../my_documents.html</td><td>Checklist grid, tabs, one-click upload, delete + dialogs</td><td>Employee workspace became one screen with zero friction</td></tr>
+        <tr><td class="mono">templates/.../employee_list.html</td><td>Toolbar, live search, doc popover, View/Reject</td><td>Recruiters scan and act without navigation</td></tr>
+        <tr><td class="mono">templates/.../employee_documents.html</td><td>Status tabs + row View/Reject + modal include</td><td>Same review workflow as the directory</td></tr>
+        <tr><td class="mono">templates/.../notifications.html</td><td>Compact inbox, tone labels, mark-read actions</td><td>Notifications are actionable, not just a list</td></tr>
+        <tr><td class="mono">templates/.../review_document.html</td><td>Rejection reason required</td><td>Never reject without telling the employee why</td></tr>
+        <tr><td class="mono">people/static/css/style.css</td><td>+~2,380-line polish layer + theme tokens</td><td>All visuals, one file, all three themes</td></tr>
+        <tr><td class="mono">requirements.txt</td><td>Added Anymail etc.</td><td>Reproducible environment</td></tr>
+    </table>
+</section>
+
+<!-- ================= INVARIANTS ================= -->
+<section class="card" id="invariants">
+    <div class="sec-head"><h2 class="sec-title">What deliberately did NOT change</h2><span class="sec-tag">say this before they ask</span></div>
+    <ul class="tight">
+        <li><b>No new framework, no build step, no migrations</b> — plain Django templates, one CSS file, vanilla JS.</li>
+        <li><b>The review endpoint contract survived</b> — <code>review_document</code> still takes <code>action=verify|reject</code> + <code>reason</code>; the dialogs are just a new front door.</li>
+        <li><b>Toasts stay until clicked</b> — a temporary password or an error must never vanish on a timer.</li>
+        <li><b>Temp password only in email + audit log</b> — never rendered in the directory.</li>
+        <li><b>Owner scoping everywhere</b> — employees only touch their own files; recruiters review but never delete.</li>
+        <li><b>Theme system, fonts, icons, accessibility</b> — all preserved and extended, none replaced.</li>
+    </ul>
+</section>
+
+<!-- ================= QUIZ ================= -->
+<section class="card" id="quiz">
+    <div class="sec-head"><h2 class="sec-title">Test yourself — click each question</h2></div>
+    <details><summary>What is the single biggest backend change?</summary><div class="a">Real email delivery: a new <b>people/emails.py</b> module sending through <b>Brevo via Anymail</b>, triggered on account creation (with temp password), onboarding submission, rejection, and full acceptance. Every send is wrapped in try/except with logging so email failures never break the main request. Keys come from environment variables.</div></details>
+    <details><summary>How does the debounced employee search avoid reloading the page?</summary><div class="a">Keystrokes schedule a fetch after <b>500 ms of quiet</b> (each keystroke resets the timer). The fetch asks the server for the filtered URL, an <b>AbortController</b> cancels stale requests, <b>DOMParser</b> extracts just the results region from the returned HTML, that region is swapped into the DOM, and <b>history.replaceState</b> syncs the address bar — so the view is shareable and back-button friendly.</div></details>
+    <details><summary>Why are the directory status chips “free” performance-wise?</summary><div class="a">Because they’re computed as <b>queryset annotations</b> — <code>Count("documents", filter=Q(documents__status=...))</code> — so totals/pending/rejected come back in the same SQL query as the employee rows. No per-row queries (no N+1).</div></details>
+    <details><summary>Walk me through uploading a replacement file.</summary><div class="a">Click <b>Replace</b> → the OS file picker opens immediately (no inline form). Choosing a file fires a JS <code>change</code> event that submits the hidden multipart form. Django validates type/size, assigns the slot (empty for single-file types), and <code>update_or_create</code> <b>replaces</b> the old row, resetting status to <b>PENDING</b> so it must be re-reviewed, and writes an audit log entry. The page reloads with a success toast.</div></details>
+    <details><summary>How are multi-file slot numbers kept tidy?</summary><div class="a">On upload the server picks <b>max(existing numbers)+1</b>; on delete the remaining files are <b>renumbered 1..n</b> inside the same transaction, so there are never gaps like #1,#3.</div></details>
+    <details><summary>Who can delete a document, and what protects that endpoint?</summary><div class="a"><b>Only the owning employee.</b> Four guards: <code>@login_required</code>, <code>@require_POST</code> (GET → 405, so a link can’t delete), owner scoping in <code>get_object_or_404(..., employee=employee)</code> (foreign pk → 404), and an <b>AuditLog</b> row written in the same transaction. Recruiters are bounced home — they reject, never delete.</div></details>
+    <details><summary>How does the preview dialog show a PDF inside the page?</summary><div class="a">The file endpoint serves bytes with <code>Content-Disposition: inline</code> and <code>X-Frame-Options: SAMEORIGIN</code> (Django’s <code>@xframe_options_sameorigin</code>), which allows same-origin iframes while keeping clickjacking protection. The dialog inserts an <code><iframe></code> for PDFs, <code><img></code> for images, and a fallback card otherwise. Data travels on <code>data-doc-*</code> button attributes — no extra fetches.</div></details>
+    <details><summary>Can the recruiter reject without a reason? Why not?</summary><div class="a">No. The reason dialog’s textarea has the HTML <code>required</code> attribute (browser blocks empty submit), the server treats it as required, and the standalone review page was updated to match. The employee needs an actionable explanation, and it’s shown on their documents page and in their notification.</div></details>
+    <details><summary>What happens on the server when a document is verified or rejected?</summary><div class="a"><code>review_document()</code> sets the status (+reason, reviewer, timestamp), writes an <b>AuditLog</b> REVIEW row, creates a <b>Notification</b> for the employee, sends an email (rejection reason, or an “all accepted” mail when every required document is now verified), shows a toast, and redirects back to the employee’s documents page.</div></details>
+    <details><summary>Why did the stylesheet link get “?v=20261229”?</summary><div class="a"><b>Cache busting.</b> Browsers had the old CSS cached; a version query forces a refetch so users see the redesign immediately instead of a half-styled mix.</div></details>
+    <details><summary>How do the three themes stay consistent across new components?</summary><div class="a">All colors/shadows/radii are CSS custom properties defined per <code>data-theme</code> block. Components reference tokens only — <b>never hard-coded hex</b> — so any component automatically looks right in Mono, Warm and Ink. New tokens were added to all three theme blocks together.</div></details>
+    <details><summary>How was all this verified?</summary><div class="a">Three layers: <code>manage.py check</code> + the test suite; a <b>58-check Playwright regression</b> covering pages, filters, drawer, modals, uploads, deletes, themes, and zero horizontal overflow at 1440/1024/761/390px; plus targeted tests for upload/delete flows and five permission cases. Zero console errors was a hard requirement.</div></details>
+    <details><summary>Summarize the work in one sentence.</summary><div class="a">“The app went from a functional prototype to a polished product: real email behind environment variables, email-based login, a zero-friction document workspace with automatic numbering and safe deletion, in-place review with required rejection reasons, live search, and a full visual redesign on the existing token-based design system — validated end-to-end with automation, all without changing the stack.”</div></details>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section class="card" id="glossary">
+    <div class="sec-head"><h2 class="sec-title">Glossary — if a word trips you up</h2></div>
+    <div class="grid2">
+        <div class="mini"><b>Anymail / Brevo</b><span>Anymail is a Django package that adapts email providers; Brevo is the provider (an email API). Settings point EMAIL_BACKEND at Anymail’s Brevo backend.</span></div>
+        <div class="mini"><b>CSRF token</b><span>A hidden field Django requires in every POST form, proving the form came from our site. Every modal form carries <code>{% csrf_token %}</code>.</span></div>
+        <div class="mini"><b>Queryset annotation</b><span>Extra per-row values computed in SQL (Count/Sum with optional Q filters) instead of loops in Python — avoids N+1 queries.</span></div>
+        <div class="mini"><b>Debounce</b><span>Delay work until input stops; every keystroke restarts the timer (500 ms here), so one user action = one request.</span></div>
+        <div class="mini"><b>DOMParser / replaceState</b><span>Parse fetched HTML in memory to extract one region; replaceState updates the address bar without a navigation.</span></div>
+        <div class="mini"><b><dialog></b><span>Native HTML modal element: focus trapping, Escape to close, <code>::backdrop</code> styling, no library needed.</span></div>
+        <div class="mini"><b>X-Frame-Options: SAMEORIGIN</b><span>Header that stops other sites embedding our pages in iframes — while still allowing our own PDF preview iframe.</span></div>
+        <div class="mini"><b>AuditLog</b><span>Append-only table recording who changed what and when (CREATE/UPDATE/DELETE/UPLOAD/REVIEW). The only place the temp password is stored.</span></div>
+        <div class="mini"><b>Cache busting</b><span>A version query (?v=…) on a static URL that changes when the file changes, forcing browsers to refetch.</span></div>
+        <div class="mini"><b>require_POST</b><span>Django decorator: any non-POST request to the view returns 405 Method Not Allowed. State-changing endpoints only accept POST.</span></div>
+    </div>
+</section>
+
+<footer>Employee Manager · uncommitted changes after c714a16 · generated study guide · pair with UI_DESIGN_HANDOFF_PROMPT.md for design rationale</footer>
+</div>
+</body>
+</html>

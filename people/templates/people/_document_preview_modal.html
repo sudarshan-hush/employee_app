@@ -1,0 +1,203 @@
+<dialog class="doc-dialog" id="doc-preview-dialog" aria-labelledby="doc-preview-title">
+    <div class="doc-dialog-card">
+        <header class="doc-dialog-head">
+            <div class="doc-dialog-heading">
+                <p class="eyebrow">Document preview</p>
+                <h2 id="doc-preview-title" data-doc-preview-title>Document</h2>
+                <p class="doc-dialog-meta" data-doc-preview-meta></p>
+            </div>
+            <div class="doc-dialog-head-side">
+                <span class="status" data-doc-preview-status hidden></span>
+                <button type="button" class="btn btn-sm btn-ghost doc-dialog-close" data-doc-preview-close aria-label="Close preview" title="Close preview">
+                    {% include "people/_icons.html" with name="x" only %}
+                </button>
+            </div>
+        </header>
+
+        <div class="doc-dialog-preview" data-doc-preview-body></div>
+
+        <footer class="doc-dialog-foot">
+            <a class="btn btn-sm btn-secondary" data-doc-preview-open href="#" target="_blank" rel="noopener">
+                {% include "people/_icons.html" with name="external-link" only %}
+                Open in new tab
+            </a>
+            <div class="doc-dialog-actions">
+                <form method="post" data-doc-verify-form>
+                    {% csrf_token %}
+                    <button class="btn btn-sm btn-primary" type="submit" name="action" value="verify">
+                        {% include "people/_icons.html" with name="check" only %}
+                        Verify document
+                    </button>
+                </form>
+                <button type="button" class="btn btn-sm btn-danger" data-doc-preview-reject>
+                    {% include "people/_icons.html" with name="x" only %}
+                    Reject
+                </button>
+            </div>
+        </footer>
+    </div>
+</dialog>
+
+<dialog class="doc-dialog doc-dialog-sm" id="doc-reject-dialog" aria-labelledby="doc-reject-title">
+    <form method="post" class="doc-dialog-card" data-doc-reject-form>
+        {% csrf_token %}
+        <header class="doc-dialog-head">
+            <div class="doc-dialog-heading">
+                <p class="eyebrow">Send back to employee</p>
+                <h2 id="doc-reject-title" data-doc-reject-title>Reject document</h2>
+                <p class="doc-dialog-meta" data-doc-reject-meta></p>
+            </div>
+            <button type="button" class="btn btn-sm btn-ghost doc-dialog-close" data-doc-reject-close aria-label="Close rejection dialog" title="Close">
+                {% include "people/_icons.html" with name="x" only %}
+            </button>
+        </header>
+
+        <div class="doc-dialog-body">
+            <div class="field">
+                <label class="field-label" for="doc-reject-reason">Reason for rejection</label>
+                <textarea id="doc-reject-reason" name="reason" rows="4" maxlength="500"
+                          placeholder="e.g. Photo is blurred — upload a clear passport-size photo." required></textarea>
+                <p class="field-help">Required. The employee sees this reason in their notifications and on their documents page.</p>
+            </div>
+        </div>
+
+        <footer class="doc-dialog-foot">
+            <button type="button" class="btn btn-sm btn-secondary" data-doc-reject-cancel>Cancel</button>
+            <button class="btn btn-sm btn-danger" type="submit" name="action" value="reject">
+                {% include "people/_icons.html" with name="x" only %}
+                Reject document
+            </button>
+        </footer>
+    </form>
+</dialog>
+
+<script>
+    (function () {
+        var previewDialog = document.getElementById("doc-preview-dialog");
+        var rejectDialog = document.getElementById("doc-reject-dialog");
+        if (!previewDialog || !rejectDialog) { return; }
+
+        var previewTitle = previewDialog.querySelector("[data-doc-preview-title]");
+        var previewMeta = previewDialog.querySelector("[data-doc-preview-meta]");
+        var previewStatus = previewDialog.querySelector("[data-doc-preview-status]");
+        var previewBody = previewDialog.querySelector("[data-doc-preview-body]");
+        var previewOpen = previewDialog.querySelector("[data-doc-preview-open]");
+        var verifyForm = previewDialog.querySelector("[data-doc-verify-form]");
+        var previewReject = previewDialog.querySelector("[data-doc-preview-reject]");
+
+        var rejectForm = rejectDialog.querySelector("[data-doc-reject-form]");
+        var rejectTitle = rejectDialog.querySelector("[data-doc-reject-title]");
+        var rejectMeta = rejectDialog.querySelector("[data-doc-reject-meta]");
+        var rejectReason = rejectDialog.querySelector("#doc-reject-reason");
+
+        var currentDoc = null;
+
+        function readDoc(trigger) {
+            var d = trigger.dataset;
+            return {
+                url: d.docUrl || "",
+                reviewUrl: d.docReviewUrl || "",
+                mime: d.docMime || "",
+                name: d.docName || "",
+                title: d.docTitle || "Document",
+                meta: d.docMeta || "",
+                status: (d.docStatus || "").toLowerCase(),
+                statusLabel: d.docStatusLabel || "",
+                reason: d.docReason || ""
+            };
+        }
+
+        function renderPreview(doc) {
+            previewTitle.textContent = doc.title;
+            previewMeta.textContent = doc.meta;
+            previewOpen.href = doc.url;
+            verifyForm.setAttribute("action", doc.reviewUrl);
+
+            if (doc.status && doc.statusLabel) {
+                previewStatus.hidden = false;
+                previewStatus.className = "status status-doc-" + doc.status;
+                previewStatus.textContent = doc.statusLabel;
+            } else {
+                previewStatus.hidden = true;
+            }
+
+            previewBody.innerHTML = "";
+            if (doc.mime === "application/pdf") {
+                var frame = document.createElement("iframe");
+                frame.className = "doc-dialog-frame";
+                frame.src = doc.url;
+                frame.title = doc.name || doc.title;
+                previewBody.appendChild(frame);
+            } else if (doc.mime.indexOf("image/") === 0) {
+                var image = document.createElement("img");
+                image.className = "doc-dialog-image";
+                image.src = doc.url;
+                image.alt = doc.title;
+                previewBody.appendChild(image);
+            } else {
+                var fallback = document.createElement("div");
+                fallback.className = "doc-dialog-fallback";
+                var text = document.createElement("p");
+                text.textContent = "This file type cannot be previewed here. Open it in a new tab to review it.";
+                var link = document.createElement("a");
+                link.className = "btn btn-sm btn-secondary";
+                link.href = doc.url;
+                link.target = "_blank";
+                link.rel = "noopener";
+                link.textContent = "Open file";
+                fallback.appendChild(text);
+                fallback.appendChild(link);
+                previewBody.appendChild(fallback);
+            }
+        }
+
+        function openReject(doc) {
+            currentDoc = doc;
+            rejectForm.setAttribute("action", doc.reviewUrl);
+            rejectTitle.textContent = "Reject " + doc.title;
+            rejectMeta.textContent = doc.name;
+            rejectReason.value = doc.reason || "";
+            rejectDialog.showModal();
+            rejectReason.focus();
+            rejectReason.setSelectionRange(rejectReason.value.length, rejectReason.value.length);
+        }
+
+        document.addEventListener("click", function (event) {
+            var viewTrigger = event.target.closest("[data-doc-open-preview]");
+            if (viewTrigger) {
+                currentDoc = readDoc(viewTrigger);
+                renderPreview(currentDoc);
+                previewDialog.showModal();
+                return;
+            }
+            var rejectTrigger = event.target.closest("[data-doc-open-reject]");
+            if (rejectTrigger) {
+                openReject(readDoc(rejectTrigger));
+            }
+        });
+
+        previewDialog.querySelector("[data-doc-preview-close]").addEventListener("click", function () {
+            previewDialog.close();
+        });
+        previewDialog.addEventListener("close", function () {
+            previewBody.innerHTML = "";
+        });
+        previewDialog.addEventListener("click", function (event) {
+            if (event.target === previewDialog) { previewDialog.close(); }
+        });
+
+        previewReject.addEventListener("click", function () {
+            if (currentDoc) { openReject(currentDoc); }
+        });
+
+        rejectDialog.querySelector("[data-doc-reject-close]").addEventListener("click", function () {
+            rejectDialog.close();
+        });
+        rejectDialog.querySelector("[data-doc-reject-cancel]").addEventListener("click", function () {
+            rejectDialog.close();
+        });
+        rejectDialog.addEventListener("click", function (event) {
+            if (event.target === rejectDialog) { rejectDialog.close(); }
+        });
+    })();
+</script>
