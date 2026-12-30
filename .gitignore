@@ -1,6 +1,7 @@
 # Virtual environment: rebuilt from requirements.txt, never committed
 .venv/
 
+People/templates/WHAT_CHANGED.html
 # Python cache files
 __pycache__/
 *.pyc
